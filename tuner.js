@@ -9,7 +9,7 @@ const Tuner = {
     const b = new Float32Array(n);
     for (let i = 0; i < n; i++) { b[i] = x[i] - mean; rms += b[i] * b[i]; }
     rms = Math.sqrt(rms / n);
-    if (rms < 0.002) return { f: 0, clarity: 0, rms };
+    if (rms < 0.001) return { f: 0, clarity: 0, rms };
     let e0 = 0;
     for (let i = 0; i < W; i++) e0 += b[i] * b[i];
     let et = e0;
@@ -52,4 +52,39 @@ const Tuner = {
       .reduce((a, b) => Math.abs(b.cents) < Math.abs(a.cents) ? b : a);
   }
 };
+// Escuta das brincadeiras: percebe quais cordas acabaram de ser tocadas, mesmo fracas ou com outras soando junto.
+// Em vez de procurar uma nota só, acompanha a força do som na faixa de cada corda e avisa quando ela sobe e fica firme.
+class StringEar {
+  constructor(midis, a4, sr, fft) {
+    const f = midis.map(m => Tuner.freq(m, a4)), st = [...f].sort((a, b) => a - b), hz = sr / fft;
+    this.band = f.map(x => {
+      const k = st.indexOf(x), lo = k ? Math.min(150, Tuner.cents(x, st[k - 1]) / 2) : 150, hi = k < 3 ? Math.min(150, Tuner.cents(st[k + 1], x) / 2) : 150;
+      return [Math.floor(x * 2 ** (-lo / 1200) / hz), Math.ceil(x * 2 ** (hi / 1200) / hz)];
+    });
+    this.range = [Math.floor(st[0] * .7 / hz), Math.ceil(st[3] * 1.5 / hz)];
+    this.hist = [[], [], [], []]; this.cand = [null, null, null, null]; this.last = [-1e9, -1e9, -1e9, -1e9]; this.sens = 3;
+  }
+  reset() { this.hist = [[], [], [], []]; this.cand.fill(null); }
+  // mag: espectro linear; now em ms, chamado a cada 40 ms mais ou menos. Devolve as cordas tocadas.
+  step(mag, now) {
+    const [a, b] = this.range, med = Float32Array.from(mag.subarray(a, b)).sort()[(b - a) >> 1] || 1e-9, k = 1.35 ** (3 - this.sens), out = [];
+    const v = this.band.map(([lo, hi], i) => {
+      let p = lo; for (let j = lo; j <= hi; j++) if (mag[j] > mag[p]) p = j;
+      const top = mag[p] >= mag[p - 1] && mag[p] >= mag[p + 1] ? mag[p] : 0, h = this.hist[i], ref = h.length < 3 ? Infinity : Math.max(Math.min(...h), med);
+      h.push(mag[p]); if (h.length > 7) h.shift();
+      return { p, top, ref };
+    });
+    v.forEach((x, i) => {
+      const c = this.cand[i];
+      if (!c) { if (x.top > x.ref * 2.3 * k && x.top > med * 6 * k && x.top > 2e-6 && now - this.last[i] > 380) this.cand[i] = { p: x.p, n: 0, max: x.top }; return; }
+      // confirma: a corda mantém a nota parada, a fala escorrega
+      c.max = Math.max(c.max, x.top); c.n++;
+      if (Math.abs(x.p - c.p) > 1 || x.top < c.max * .55) { this.cand[i] = null; return; }
+      if (c.n === 4) { this.cand[i] = null; out.push([i, x.top]); }
+    });
+    const m = Math.max(0, ...out.map(o => o[1]), ...this.cand.map(c => c ? c.max : 0));
+    return out.filter(o => o[1] > m * .22).map(o => (this.last[o[0]] = now, o[0]));
+  }
+}
+if (typeof module !== 'undefined') Tuner.StringEar = StringEar;
 if (typeof module !== 'undefined') module.exports = Tuner;

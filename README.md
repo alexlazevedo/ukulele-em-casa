@@ -16,4 +16,4 @@ Em *Settings > Pages*, escolha *Deploy from a branch*, `main`, pasta `/ (root)`.
 
 ## Mexer no código
 
-Sem etapa de build. `data.js` tem os acordes e as lições, `songs.js` as músicas, `kids.js` o modo criança, `tuner.js` a detecção de nota, `app.js` a interface. `node test.js` confere a precisão do afinador e as notas de cada acorde; `node test-songs.js` confere a melodia das músicas com os acordes.
+Sem etapa de build. `data.js` tem os acordes e as lições, `songs.js` as músicas, `kids.js` o modo criança, `tuner.js` a detecção de nota, `app.js` a interface. `node test.js` confere a precisão do afinador e as notas de cada acorde; `node test-ear.js` a escuta do modo criança; `node test-songs.js` confere a melodia das músicas com os acordes.

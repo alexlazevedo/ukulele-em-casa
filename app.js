@@ -99,14 +99,12 @@ function reading(f, now) {
   }
 }
 // Modo criança: avisa qual corda foi tocada, uma vez por toque
-let ear = null, eCand = -1, eN = 0, eLast = -1, eLow = 1;
-function listen(r) {
-  if (r.rms < .004) { eLast = -1; eN = 0; eLow = 1; return; }
-  eLow = Math.min(eLow, r.rms);
-  if (!r.f) return;
-  const m = Tuner.match(r.f, open(), S.a4); if (Math.abs(m.cents) > 145) return;
-  if (m.i !== eCand) { eCand = m.i; eN = 0; }
-  if (++eN >= 3 && (m.i !== eLast || r.rms > eLow * 1.8)) { eLast = m.i; eLow = r.rms; ear(m.i); }
+let ear = null, SE = null, spec = null;
+function listen(now) {
+  const n = mic.an2.frequencyBinCount; if (!spec || spec.length !== n) spec = new Float32Array(n);
+  mic.an2.getFloatFrequencyData(spec); for (let i = 0; i < n; i++) spec[i] = 10 ** (spec[i] / 20);
+  SE ||= new StringEar(open(), S.a4, mic.ctx.sampleRate, mic.an2.fftSize); SE.sens = S.sens || 3;
+  for (const i of SE.step(spec, now)) ear(i);
 }
 function loop() {
   if (!mic) return;
@@ -114,7 +112,8 @@ function loop() {
   const now = performance.now(); if (now - lastSay < 40) return; lastSay = now;
   if (now > deaf) {
     mic.an.getFloatTimeDomainData(mic.buf);
-    const r = Tuner.detect(mic.buf, mic.ctx.sampleRate); if (ear) return listen(r); if (r.f) return reading(r.f, now);
+    if (ear) { let e = 0; for (const v of mic.buf) e += v * v; mic.level = Math.sqrt(e / mic.buf.length); return listen(now); }
+    const r = Tuner.detect(mic.buf, mic.ctx.sampleRate); if (r.f) return reading(r.f, now);
   }
   if (heard && now - heard > 2200) { heard = 0; hist = []; okSince = 0; curString = -1; paint(); idle(); }
 }
@@ -127,8 +126,9 @@ async function micOn() {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const c = new (window.AudioContext || webkitAudioContext)(); await c.resume();
     const an = c.createAnalyser(), mute = c.createGain(); an.fftSize = 4096; mute.gain.value = 0;
-    c.createMediaStreamSource(stream).connect(an); an.connect(mute).connect(c.destination);
-    mic = { ctx: c, an, stream, buf: new Float32Array(4096) };
+    const src = c.createMediaStreamSource(stream), an2 = c.createAnalyser(); an2.fftSize = c.sampleRate > 32000 ? 8192 : 4096; an2.smoothingTimeConstant = 0;
+    src.connect(an); src.connect(an2); an2.connect(mute); an.connect(mute).connect(c.destination);
+    SE = null; mic = { ctx: c, an, an2, level: 0, stream, buf: new Float32Array(4096) };
     stream.getAudioTracks()[0].onended = micOff;
     $('mic').textContent = 'Desligar microfone'; idle(); loop();
     try { mic.wake = await navigator.wakeLock?.request('screen'); } catch {}
@@ -460,7 +460,7 @@ function route() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-window.Uke = { audio, play, strum, stop, open, micOn, micOff, CH, S, hasMic: () => !!mic, listen: f => { ear = f; eLast = -1; }, mute: ms => { deaf = Math.max(deaf, performance.now() + ms); eLast = -1; } };
+window.Uke = { audio, play, strum, stop, open, micOn, micOff, CH, S, hasMic: () => !!mic, save, out: () => out, listen: f => { ear = f; SE = null; }, mute: ms => { deaf = Math.max(deaf, performance.now() + ms); SE?.reset(); }, level: () => mic && performance.now() > deaf ? mic.level : -1 };
 reset(); grid(); route();
 
 // Fora do Claude, o site pode ser instalado e funciona sem internet.

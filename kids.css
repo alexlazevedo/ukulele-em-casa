@@ -44,3 +44,5 @@
 #kids .kadult .main{background:#ffd23f}
 @media(max-width:420px){.krow{gap:4px;flex-wrap:nowrap}.krow span{width:40px;height:40px;padding:3px}.krow .now{margin:0 7px}}
 @media(max-width:374px){.krow span{width:36px;height:36px}}
+.kear{width:46px;height:46px;border-radius:50%;background:#fff;padding:7px;margin-left:auto;transition:transform .1s;flex:none}.kear svg{display:block;width:100%;fill:none;stroke:#2fa84f;stroke-width:2.400;stroke-linecap:round;stroke-linejoin:round}.kear.deaf{opacity:.35}
+#ktest{margin-top:12px}#ktest .krow{justify-content:flex-start;margin:8px 0 12px}#ktest .krow span{opacity:1;width:54px;height:54px}#ktest .hit{animation:khop .5s}#ktest input{accent-color:#2fa84f}

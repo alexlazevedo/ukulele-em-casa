@@ -25,27 +25,34 @@ const sign = k => `<svg viewBox="0 0 100 100" aria-hidden="true">${SIGN[k]}</svg
 const goldStar = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8l13 27 29 4-21 20 5 30-26-14-26 14 5-30L8 39l29-4z" fill="#fff" stroke="#f08a00" stroke-width="5" stroke-linejoin="round"/></svg>';
 
 /* ---------- Voz, tempo e festa ---------- */
-let voice = null, timers = [], game = 0;
-const voices = () => { try { const v = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)); voice = v.find(v => /BR/i.test(v.lang)) || v[0] || null; } catch {} };
-voices(); try { speechSynthesis.addEventListener('voiceschanged', voices); } catch {}
-function say(t) {
-  K.mute(500 + t.length * 85); // o microfone não deve ouvir a própria voz do app
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; if (voice) u.voice = voice; u.rate = .9; u.pitch = 1.15; speechSynthesis.speak(u); } catch {}
+let timers = [], game = 0, talk = null, want = '';
+// Falas gravadas em voz/*.mp3 (texto em voz/LEIAME.md). Nada de voz sintetizada pelo aparelho.
+const LINES = 'bichos q0 q1 q2 q3 isso achou lindo bem todos dormiu acordou danca escolhe escuta grande sol lua estrela junto'.split(' ');
+const raw = {}, bufs = {};
+const fetchLine = k => raw[k] ||= fetch(`voz/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete raw[k]; return null; });
+const line = k => bufs[k] ||= fetchLine(k).then(a => a ? K.audio().decodeAudioData(a.slice(0)) : null).catch(() => null).then(b => { if (!b) delete bufs[k]; return b; });
+const hush = () => { want = ''; try { talk?.stop(); } catch {} talk = null; };
+async function say(k) {
+  hush(); want = k; const c = K.audio(), b = await line(k); if (!b || want !== k) return;
+  talk = c.createBufferSource(); talk.buffer = b; const g = c.createGain(); g.gain.value = 1.1; talk.connect(g).connect(K.out()); talk.start();
 }
 const later = (f, ms) => { const g = game; timers.push(setTimeout(() => g === game && f(), ms)); };
-function clear() { game++; timers.forEach(clearTimeout); timers = []; K.listen(() => {}); try { speechSynthesis.cancel(); } catch {} K.stop(); }
+function clear() { game++; timers.forEach(clearTimeout); timers = []; K.listen(() => {}); hush(); K.stop(); }
 const pick = l => l[Math.random() * l.length | 0];
 const now = () => K.audio().currentTime + .02;
-function pluck(i) { K.play(K.open()[i], now(), .9, 1.1); K.mute(1400); }
+function pluck(i) { K.play(K.open()[i], now(), .9, 1.1); K.mute(1200); }
 function party() {
   for (let i = 0; i < 26; i++) { const d = document.createElement('div'); d.className = 'kconf'; d.style.cssText = `left:${Math.random() * 100}vw;background:${pick(['#4fbf5f', '#5fa8e8', '#ff7a3d', '#f0709b', '#fff'])};animation-delay:${Math.random() * .7}s`; root.append(d); setTimeout(() => d.remove(), 3200); }
 }
 
 /* ---------- Peças de tela ---------- */
 const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg>';
+// Orelha: aparece com o microfone ligado, cresce com o som e apaga enquanto o app toca
+const EAR = '<span class="kear" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-3.500 4.500-3.500 8a3 3 0 0 1-5.500 1.600M10 9.500a2.500 2.500 0 0 1 5 0c0 1.500-1.500 2-2 3.300"/></svg></span>';
+setInterval(() => { const e = root.querySelector('.kear'); if (!e) return; e.hidden = !K.hasMic(); const l = K.level(); e.classList.toggle('deaf', l < 0); e.style.transform = `scale(${1 + Math.min(.5, Math.max(0, Math.log10(Math.max(l, 1e-4) / 5e-4)) * .22)})`; }, 90);
 function screen(bg, inner) {
   clear(); root.style.background = bg;
-  root.innerHTML = `<div class="khead"><button class="kround" id="khome" aria-label="Voltar às brincadeiras">${HOME}</button></div><div class="kgame">${inner}</div>`;
+  root.innerHTML = `<div class="khead"><button class="kround" id="khome" aria-label="Voltar às brincadeiras">${HOME}</button>${EAR}</div><div class="kgame">${inner}</div>`;
   document.getElementById('khome').onclick = hub; return root.querySelector('.kgame');
 }
 const lanesHTML = () => `<div class="klanes">${(K.S.left ? [3, 2, 1, 0] : [0, 1, 2, 3]).map(i => `<button data-i="${i}" aria-label="Corda ${4 - i}, ${PETS[i][0]}" style="background:${PETS[i][1]}"><i></i>${pet(i)}</button>`).join('')}</div>`;
@@ -64,17 +71,17 @@ function lanes(onHit) {
 
 /* ---------- Brincadeiras ---------- */
 function bichos() {
-  screen('#bfe9ff', lanesHTML()); lanes(() => {}); say('Toca nos bichos!');
+  screen('#bfe9ff', lanesHTML()); lanes(() => {}); say('bichos');
 }
 function cade() {
   screen('#ffe48a', `<div class="kstars">${goldStar.repeat(5)}</div><div class="kstage" id="who"></div>${lanesHTML()}`);
   let goal = -1, n = 0, wait = false, tries = 0;
-  const ask = () => { wait = false; goal = pick([0, 1, 2, 3].filter(i => i !== goal)); const g = goal; document.getElementById('who').innerHTML = pet(goal); say(`Toca ${PETS[goal][0]}!`); tries++; const t = tries; later(() => t === tries && !wait && lane(g).classList.add('glow'), tries < 3 ? 900 : 4500); };
+  const ask = () => { wait = false; goal = pick([0, 1, 2, 3].filter(i => i !== goal)); const g = goal; document.getElementById('who').innerHTML = pet(goal); say('q' + goal); tries++; const t = tries; later(() => t === tries && !wait && lane(g).classList.add('glow'), tries < 3 ? 900 : 4500); };
   lanes(i => {
     if (i !== goal || wait) return; wait = true; root.querySelectorAll('.glow').forEach(e => e.classList.remove('glow'));
     root.querySelectorAll('.kstars svg')[n++].classList.add('on'); flash(document.getElementById('who'));
-    if (n === 5) { later(() => { party(); say('Muito bem! Você achou todos!'); }, 900); later(() => { n = 0; root.querySelectorAll('.kstars svg').forEach(e => e.classList.remove('on')); ask(); }, 4600); }
-    else { later(() => say(pick(['Isso!', 'Oba!', 'Achou!', 'Que legal!'])), 700); later(ask, 1900); }
+    if (n === 5) { later(() => { party(); say('todos'); }, 900); later(() => { n = 0; root.querySelectorAll('.kstars svg').forEach(e => e.classList.remove('on')); ask(); }, 4600); }
+    else { later(() => say(pick(['isso', 'achou', 'lindo', 'bem'])), 200); later(ask, 1500); }
   });
   ask();
 }
@@ -84,16 +91,16 @@ function danca() {
   const draw = () => who.innerHTML = pet(who1, !awake);
   g.querySelector('.kfull').onpointerdown = () => { if (awake) K.strum(K.CH.Am7, now(), false, 1); };
   const beat = n => {
-    if (n === 0) { awake = false; who.className = 'kstage kdance'; root.style.background = '#3d4a8f'; draw(); say('Shhh! Dormiu.'); later(() => { awake = true; who1 = pick([0, 1, 2, 3].filter(i => i !== who1)); root.style.background = pick(['#ffc2d6', '#bfe9ff', '#c9f2c0', '#ffe48a']); draw(); say('Acordou! Toca!'); later(() => beat(pick([8, 12, 16])), 1300); }, pick([3000, 4000, 5000])); return; }
+    if (n === 0) { awake = false; who.className = 'kstage kdance'; root.style.background = '#3d4a8f'; draw(); say('dormiu'); later(() => { awake = true; who1 = pick([0, 1, 2, 3].filter(i => i !== who1)); root.style.background = pick(['#ffc2d6', '#bfe9ff', '#c9f2c0', '#ffe48a']); draw(); say('acordou'); later(() => beat(pick([8, 12, 16])), 1700); }, pick([3000, 4000, 5000])); return; }
     K.strum(K.CH[n > 8 ? 'C' : 'Am'], now(), false, .5, .8); who.className = 'kstage kdance ' + (n % 2 ? 'a' : 'b'); later(() => beat(n - 1), 560);
   };
-  draw(); say('Toca e dança! Quando dormir, para!'); later(() => beat(12), 2600);
+  draw(); say('danca'); later(() => beat(12), 3100);
 }
 // Musiquinhas só com cordas soltas (0 sapo, 1 elefante, 2 gato, 3 passarinho)
 const TUNES = { sun: [0, 2, 0, 2, 0, 0, 2], moon: [0, 0, 3, 3, 0, 0, 2], star: [1, 2, 0, 2, 1, 2, 1] };
 function musica() {
   const g = screen('#c9f2c0', `<div class="kstage" style="flex:1"><div class="ktiles" style="grid-template-columns:1fr">${Object.keys(TUNES).map((k, i) => `<button data-k="${k}" style="grid-column:auto" aria-label="Musiquinha ${i + 1}">${sign(k)}</button>`).join('')}</div></div>`);
-  say('Escolhe uma música!'); g.onclick = e => { const b = e.target.closest('[data-k]'); if (b) tune(b.dataset.k); };
+  say('escolhe'); g.onclick = e => { const b = e.target.closest('[data-k]'); if (b) tune(b.dataset.k); };
 }
 function tune(k) {
   const seq = TUNES[k]; screen('#c9f2c0', `<div class="krow" style="min-height:76px">${seq.map(i => `<span style="background:${PETS[i][1]}">${pet(i)}</span>`).join('')}</div><div class="kstage" id="who"></div>${lanesHTML()}`);
@@ -101,14 +108,14 @@ function tune(k) {
   const show = () => { dots.forEach((d, i) => d.className = i < p ? 'was' : i === p ? 'now' : ''); who.innerHTML = p < seq.length ? pet(seq[p]) : ''; root.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); const q = p; if (p < seq.length) later(() => q === p && lane(seq[q]).classList.add('glow'), p < 2 ? 200 : 2500); };
   lanes(i => {
     if (end || i !== seq[p]) return; p++; show(); if (p < seq.length) return; end = true;
-    later(() => say('Escuta a sua música!'), 900);
+    later(() => say('escuta'), 700);
     seq.forEach((i, n) => later(() => { flash(lane(i)); pluck(i); dots.forEach((d, j) => d.className = j === n ? 'now' : 'was'); }, 3000 + n * 520));
-    later(() => { party(); say('Que lindo!'); who.innerHTML = `<button class="kround" style="width:110px;height:110px;position:relative" aria-label="Tocar de novo">${sign('again')}</button>`; who.firstChild.onclick = () => tune(k); }, 3400 + seq.length * 520);
+    later(() => { party(); say('lindo'); who.innerHTML = `<button class="kround" style="width:110px;height:110px;position:relative" aria-label="Tocar de novo">${sign('again')}</button>`; who.firstChild.onclick = () => tune(k); }, 3400 + seq.length * 520);
   });
-  say('Toca o bicho grande!'); show();
+  say('grande'); show();
 }
 // Acordes de um dedo: o adesivo no braço é o mesmo desenho do botão
-const ONE = { sun: ['C', 3, 3, 'no sol'], moon: ['Am', 0, 2, 'na lua'], star: ['C7', 3, 1, 'na estrela'] };
+const ONE = { sun: ['C', 3, 3, 'sol'], moon: ['Am', 0, 2, 'lua'], star: ['C7', 3, 1, 'estrela'] };
 function dedinho() {
   const g = screen('#d9cdf7', `<div class="kpick">${Object.keys(ONE).map(k => `<button data-k="${k}" aria-label="Acorde ${ONE[k][0]}">${sign(k)}</button>`).join('')}<button data-k="play" aria-label="Tocar uma música com sol e lua">${sign('play')}</button></div><button class="kneck" aria-label="Tocar todas as cordas"></button>`), neck = g.querySelector('.kneck');
   let cur = 'sun', run = 0;
@@ -119,9 +126,9 @@ function dedinho() {
   };
   const hit = () => { flash(neck); K.strum(K.CH[ONE[cur][0]], now(), false, 1.6); };
   neck.onpointerdown = hit; neck.onclick = e => e.detail === 0 && hit();
-  const go = (n, r) => { if (r !== run) return; if (n === 24) { party(); say('Muito bem!'); return; } if (n % 4 === 0) set(n % 8 ? 'moon' : 'sun'); hit(); later(() => go(n + 1, r), n % 4 === 3 ? 1500 : 900); };
-  g.querySelector('.kpick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; run++; if (b.dataset.k === 'play') { say('Toca comigo!'); const r = run; later(() => go(0, r), 1500); } else { set(b.dataset.k); say(`Aperta ${ONE[cur][3]} e toca todas!`); later(hit, 2200); } };
-  set('sun'); say('Aperta no sol e toca todas!');
+  const go = (n, r) => { if (r !== run) return; if (n === 24) { party(); say('bem'); return; } if (n % 4 === 0) set(n % 8 ? 'moon' : 'sun'); hit(); later(() => go(n + 1, r), n % 4 === 3 ? 1500 : 900); };
+  g.querySelector('.kpick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; run++; if (b.dataset.k === 'play') { say('junto'); const r = run; later(() => go(0, r), 1900); } else { set(b.dataset.k); say(ONE[cur][3]); later(hit, 2200); } };
+  set('sun'); say('sol');
 }
 
 /* ---------- Início e guia do adulto ---------- */
@@ -136,13 +143,14 @@ const GAMES = [
 const dot = c => `<span class="kdot" style="background:${c}"></span>`;
 function hub() {
   clear(); root.style.background = '#ffd23f';
-  root.innerHTML = `<div class="khead"><h1 style="font-size:28px">Crianças</h1><button class="kout">Segure para sair</button></div>
+  root.innerHTML = `<div class="khead"><h1 style="font-size:28px">Crianças</h1>${EAR}<button class="kout">Segure para sair</button></div>
   <div class="ktiles">${GAMES.map((g, i) => `<button data-g="${i}">${g[3]}${g[1]}<small>${g[2]}</small></button>`).join('')}</div>
   <details class="kadult"><summary>Para o adulto</summary>
    <p>Aqui a criança não precisa ler: os bichos são as cordas e a voz diz o que fazer. Não existe resposta errada, e ela pode tocar na tela ou no ukulele.</p>
    <button class="main" id="kmic"></button><p id="kmsg" style="font-size:15px;margin-top:6px"></p>
+   <div id="ktest" hidden><div class="krow">${PETS.map((p, i) => `<span data-p="${i}" style="background:${p[1]}">${pet(i)}</span>`).join('')}</div><label for="ksens">Sensibilidade</label><input type="range" id="ksens" min="1" max="5" value="${K.S.sens || 3}"><p style="font-size:15px">Toque cada corda e veja se o bicho dela pula. Se não pular, aumente. Se pular sozinho, diminua.</p></div>
    <h3>Antes de começar</h3><ul>
-    <li>Afine o ukulele. O microfone só reconhece a corda se ela estiver perto da nota certa.</li>
+    <li>Afine o ukulele. O microfone aceita a corda um pouco fora da nota, mas não muito. Deixe o celular a menos de um metro.</li>
     <li>Cole adesivos coloridos junto de cada corda, perto do cavalete:<br>${dot(PETS[0][1])}verde na 4 (Sol)<br>${dot(PETS[1][1])}azul na 3 (Dó)<br>${dot(PETS[2][1])}laranja na 2 (Mi)<br>${dot(PETS[3][1])}rosa na 1 (Lá)</li>
     <li>Para “Um dedinho só”, desenhe três adesivos no braço: sol na corda 1, traste 3; lua na corda 4, traste 2; estrela na corda 1, traste 1.</li>
     <li>Cinco a dez minutos bastam. Pare enquanto ainda está divertido.</li></ul>
@@ -158,7 +166,9 @@ function hub() {
   x.onpointerup = x.onpointerleave = x.onpointercancel = () => { clearTimeout(t); x.classList.remove('hold'); };
   x.onclick = e => e.detail === 0 && leave(); x.oncontextmenu = e => e.preventDefault();
   const m = document.getElementById('kmic'), msg = document.getElementById('kmsg');
-  const lab = () => { m.textContent = K.hasMic() ? 'Parar de ouvir o ukulele' : 'Ouvir o ukulele de verdade'; msg.textContent = K.hasMic() ? 'Pronto. Quando ela tocar uma corda, o bicho pula na tela.' : 'Liga o microfone para os bichos responderem às cordas de verdade.'; };
+  const sens = document.getElementById('ksens'); sens.oninput = () => { K.S.sens = +sens.value; K.save(); };
+  K.listen(i => flash(root.querySelector(`#ktest [data-p="${i}"]`))); LINES.forEach(fetchLine);
+  const lab = () => { document.getElementById('ktest').hidden = !K.hasMic(); m.textContent = K.hasMic() ? 'Parar de ouvir o ukulele' : 'Ouvir o ukulele de verdade'; msg.textContent = K.hasMic() ? 'Ouvindo. A orelha no alto da tela cresce com o som e fica apagada quando o app está tocando.' : 'Liga o microfone para os bichos responderem às cordas de verdade.'; };
   m.onclick = async () => { let failed = false; if (K.hasMic()) K.micOff(); else { m.disabled = true; await K.micOn(); m.disabled = false; failed = !K.hasMic(); } lab(); if (failed) msg.textContent = 'O microfone não foi liberado. As brincadeiras funcionam tocando na tela. Para usar o ukulele, abra no Safari ou no Chrome e permita o microfone.'; };
   lab();
 }
