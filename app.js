@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), NS = 'ukulele.v1';
-let S = { done: {}, songs: {}, lyr: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
+let S = { done: {}, songs: {}, lyr: {}, vid: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(NS) || '{}') }; } catch {}
 if (!TUNINGS[S.tuning]) S.tuning = 'gcea';
 const save = () => { try { localStorage.setItem(NS, JSON.stringify(S)); } catch {} };
@@ -240,7 +240,7 @@ function songEvents({ s, p, tk }) {
   return { ev: ev.sort((a, b) => a[0] - b[0]), len: Math.ceil((t1 - t0) / s.beats) * s.beats };
 }
 function start(x, el, btn, st) {
-  stop(); micOff(); audio();
+  stop(); pauseVideo(); micOff(); audio();
   const { ev, len } = events(x), me = P = { el, btn, st, off: false }; btn.textContent = 'Parar';
   let t = ctx.currentTime + .15, beat = -x.beats - (x.beats - (x.pickup || 0)) % x.beats, next = beat, i = 0, lap = 0;
   // "pos" anda em tempos; cada batida é agendada com a velocidade do momento
@@ -353,6 +353,34 @@ function songs() {
   put('mfree', SONGS.filter(s => s.lv === mlv)); put('mhits', HITS.filter(s => s.lv === mlv));
 }
 segs($('mlv'), () => mlv, k => { mlv = k; songs(); });
+// Janelinha com o player oficial do YouTube, que continua aberta ao mudar de etapa.
+// Dentro do Claude a página não pode abrir o player, então o botão vira um link.
+const EMBED = !/claude/.test(location.hostname) && !window.claude;
+const ytId = u => (u.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/) || u.match(/^\s*([\w-]{11})\s*$/) || [])[1];
+function closeVideo() { $('video')?.remove(); document.body.classList.remove('hasvid'); }
+function pauseVideo() { $('video')?.querySelector('iframe').contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', 'https://www.youtube-nocookie.com'); }
+function openVideo(id, title) {
+  closeVideo(); stop();
+  const d = document.createElement('div'); d.id = 'video';
+  d.innerHTML = `<div><b></b><button class="vz" aria-label="Aumentar ou diminuir o vídeo"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="vx" aria-label="Fechar o vídeo"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><iframe src="https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&enablejsapi=1&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  d.querySelector('b').textContent = title; d.querySelector('iframe').title = 'Vídeo: ' + title;
+  d.querySelector('.vx').onclick = closeVideo; d.querySelector('.vz').onclick = () => d.classList.toggle('large');
+  document.body.append(d); document.body.classList.add('hasvid');
+}
+function videoBox(s) {
+  const d = document.createElement('div'); d.className = 'vbox';
+  const q = encodeURIComponent(s.t.replace('’', "'") + (s.sec ? ' ' + s.by.replace(/^Na (voz|versão) de /, '') : ' ukulele'));
+  const draw = (edit, err) => {
+    const id = S.vid[s.id] || s.yt, own = !!S.vid[s.id];
+    d.innerHTML = `<div class="row">${id ? (EMBED ? '<button class="main vo">Ouvir a original</button>' : `<a class="lk" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Ouvir a original no YouTube</a>`) : ''}<button class="ve">${edit ? 'Cancelar' : id ? 'Trocar o vídeo' : 'Pôr um vídeo do YouTube'}</button></div>` +
+      (edit ? `<div class="vedit"><label for="vurl">Link do vídeo</label><input id="vurl" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"><p class="soft">${err ? 'Esse link não parece ser de um vídeo do YouTube. Copie de novo pelo botão Compartilhar.' : 'No YouTube, toque em Compartilhar e em Copiar link. Fica guardado só neste aparelho.'}</p><div class="row"><button class="main vs">Usar este vídeo</button>${own ? '<button class="vr">Tirar o meu vídeo</button>' : ''}<a class="lk" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Procurar no YouTube</a></div></div>` : id && !own && s.key ? `<p class="soft" style="margin-top:6px">${s.key}</p>` : '');
+    const on = (c, f) => { const b = d.querySelector(c); if (b) b.onclick = f; };
+    on('.vo', () => openVideo(id, s.t)); on('.ve', () => draw(!edit));
+    on('.vs', () => { const v = ytId(d.querySelector('input').value); if (!v) return draw(true, true); S.vid[s.id] = v; save(); draw(); if (EMBED) openVideo(v, s.t); });
+    on('.vr', () => { delete S.vid[s.id]; save(); closeVideo(); draw(); });
+  };
+  draw(); return d;
+}
 // Letra colada pela pessoa: fica só neste aparelho, nunca vai para o site
 function myLyrics(s) {
   const d = document.createElement('div'); d.className = 'ex';
@@ -390,11 +418,12 @@ function song(id) {
       if (s.more) b.insertAdjacentHTML('beforeend', `<h3 style="margin-top:22px">Outra estrofe, na mesma melodia</h3>${s.more.map(m => `<p style="white-space:pre-line;margin-top:8px;font-size:18px">${m}</p>`).join('')}`);
     }]);
   } else steps.push(['Música inteira', b => {
-    b.innerHTML = `<p>A letra e a melodia têm direitos autorais, então o app traz só os acordes. Toque junto com a gravação e, se quiser, cole a letra no fim da página.</p><p><a class="lk" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.t.replace('’', "'") + ' ' + s.by.replace(/^Na (voz|versão) de /, '') + ' official')}" target="_blank" rel="noopener">Procurar a gravação no YouTube</a></p>`;
+    b.innerHTML = `<p>A letra e a melodia têm direitos autorais, então o app traz só os acordes. Abra o vídeo para tocar com a original e, se quiser, cole a letra no fim da página.</p>`;
     s.sec.forEach(([t, c]) => b.append(exBox({ type: 'strum', t, bpm: s.bpm, beats: s.beats, chords: c, pat: s.pat })));
     b.append(myLyrics(s));
   }]);
-  v.innerHTML = `<p><a href="#musicas" class="lk">← Todas as músicas</a></p><h1>${s.t}</h1><p class="soft" style="margin-top:4px">${s.by}</p><p style="margin-top:10px">${s.tip}</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="ok"></button></div>`;
+  v.innerHTML = `<p><a href="#musicas" class="lk">← Todas as músicas</a></p><h1>${s.t}</h1><p class="soft" style="margin-top:4px">${s.by}</p><p style="margin-top:10px">${s.tip}</p><div id="vslot"></div><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="ok"></button></div>`;
+  $('vslot').replaceWith(videoBox(s));
   const go = i => { stop(); row = null; const b = document.createElement('div'); b.id = 'sbody'; steps[i][1](b); $('sbody').replaceWith(b); [...$('sst').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); };
   $('sst').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); }; go(0);
   const ok = v.querySelector('.ok'), lab = () => { ok.textContent = S.songs[id] ? 'Já sei tocar ✓ (desfazer)' : 'Já sei tocar'; ok.className = 'ok' + (S.songs[id] ? '' : ' main'); };
@@ -421,7 +450,7 @@ $('tap').onclick = () => {
 let was = '';
 function route() {
   let h = location.hash.slice(1) || 'afinador', v = h;
-  if (h === was) return; stop(); if (W) endSwap(false);
+  if (h === was) return; stop(); closeVideo(); if (W) endSwap(false);
   if (h.startsWith('licao-')) v = lesson(h.slice(6)) ? 'licao' : 'licoes';
   if (h.startsWith('musica-')) v = song(h.slice(7)) ? 'musica' : 'musicas';
   if (!$('v-' + v)) v = 'afinador';

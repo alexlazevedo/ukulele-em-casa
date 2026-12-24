@@ -2,7 +2,7 @@
 
 Afinador, biblioteca de acordes e lições de ukulele em português. Funciona no navegador do celular, sem instalar nada.
 
-- **Afinador:** microfone ou som de referência, cinco afinações, Lá ajustável.
+- **Afinador:** microfone ou som de referência, seis afinações, Lá ajustável.
 - **Acordes:** 72, em três níveis, com desenho, dedos, notas e som.
 - **Lições:** 19, em três níveis, com exercícios que tocam junto e metrônomo.
 - **Músicas:** 14, ensinadas por etapas. Letra e melodia só nas de domínio público; nas outras, só os acordes.

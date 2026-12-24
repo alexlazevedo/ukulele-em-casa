@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ukulele em casa</title>
-<meta name="claude:search" content="Afinador de ukulele com microfone, notas de referência e cinco afinações. Tem uma biblioteca de 72 acordes com desenho e som, em três níveis, 19 lições com exercícios que tocam junto e 14 músicas ensinadas por etapas, com letra nas de domínio público. O modo criança, para 2 a 6 anos, usa bichos, cores e voz, sem leitura. Fundo verde-água escuro, com o desenho da mão do ukulele e detalhes em amarelo. Ukulele tuner, chord library, lessons and songs in Brazilian Portuguese.">
+<meta name="claude:search" content="Afinador de ukulele com microfone, notas de referência e seis afinações. Tem uma biblioteca de 72 acordes com desenho e som, em três níveis, 19 lições com exercícios que tocam junto e 14 músicas ensinadas por etapas, com letra nas de domínio público. O modo criança, para 2 a 6 anos, usa bichos, cores e voz, sem leitura. Fundo verde-água escuro, com o desenho da mão do ukulele e detalhes em amarelo. Ukulele tuner, chord library, lessons and songs in Brazilian Portuguese.">
 <meta name="theme-color" content="#07535c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -108,12 +108,16 @@ nav a[aria-current]{background:var(--panel);color:var(--sun)}
 .mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mini div{background:var(--paper);color:var(--pen);border-radius:12px;padding:4px 6px 0;width:64px;text-align:center;border:3px solid transparent}.mini b{font:600 16px var(--head)}.mini .now{border-color:var(--sun);background:#fff3c4}
 .full .ctl{position:sticky;top:0;z-index:2;background:var(--deep);padding:6px 0}
 .full .ctl{grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center}.full .ctl .bpm{order:1;gap:8px}.full .ctl .row:last-child{order:2;grid-column:1/-1;gap:4px 12px}.full .chk{font-size:15px;gap:7px}.full .ctl output{min-width:64px}.full .st{position:absolute;right:0;bottom:-34px;background:var(--sun);color:#2b2200;border-radius:9px;padding:3px 10px}.full .st:empty{display:none}
+#video{position:fixed;z-index:6;right:10px;bottom:calc(80px + env(safe-area-inset-bottom,0px));width:min(270px,calc(100vw - 20px));background:#000;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #0008}
+#video iframe{display:block;width:100%;height:200px;border:0}#video.large{width:min(640px,calc(100vw - 20px))}#video.large iframe{height:auto;aspect-ratio:16/9;min-height:200px}
+#video>div{display:flex;align-items:center;background:var(--deep);padding-left:12px}#video b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}#video button{background:none;width:44px;min-height:44px;padding:11px;flex:none}#video svg{width:22px;height:22px;display:block;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hasvid main{padding-bottom:270px}.vbox{margin-top:14px}.vedit{display:grid;gap:8px;margin-top:12px}.vedit input{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--deep);padding:8px 12px;font-size:16px;width:100%}
 textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px}.mine{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);color:var(--pen);border-radius:14px;padding:14px;font-size:19px;margin:10px 0}
 #swap{margin-top:32px;background:var(--panel);border-radius:22px;padding:18px;display:grid;gap:12px}
 #swap .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #tap{min-height:112px;font:600 34px/1.1 var(--head);background:var(--deep)}
 @media(min-width:760px){
- body{padding-bottom:0}main{padding-top:92px}
+ body{padding-bottom:0}#video{bottom:14px;width:360px}main{padding-top:92px}
  nav{inset:0 0 auto;padding:8px}nav a{grid-auto-flow:column;justify-content:center;align-items:center;gap:9px;min-height:48px}
  #stage{grid-template-columns:1.15fr 1fr;align-items:center}
  #opts,#tips ol{grid-template-columns:1fr 1fr}

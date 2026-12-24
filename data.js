@@ -27,6 +27,7 @@ const TUNINGS = {
   gcea: ['Padrão, G C E A', [67, 60, 64, 69]],
   adfb: ['Em Ré, A D F# B (ukulele pequeno)', [69, 62, 66, 71]],
   picc: ['Piccolo, D G B E agudo', [74, 67, 71, 76]],
+  half: ['Meio tom abaixo, F# B D# G#', [66, 59, 63, 68]],
   lowg: ['G grave, G C E A', [55, 60, 64, 69]],
   bari: ['Barítono, D G B E', [50, 55, 59, 64]]
 };
