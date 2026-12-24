@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ukulele em casa</title>
+<meta name="claude:search" content="Afinador de ukulele com microfone, notas de referência e cinco afinações. Tem uma biblioteca de 72 acordes com desenho e som, em três níveis, e 19 lições com exercícios que tocam junto. Fundo verde-água escuro, com o desenho da mão do ukulele e detalhes em amarelo. Ukulele tuner, chord library and lessons in Brazilian Portuguese.">
+<meta name="theme-color" content="#07535c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07535c;--deep:#054047;--panel:#0d6872;--line:#3b8c94;--ink:#fff;--soft:#c9e9ea;--sun:#ffd23f;--ok:#8bf0a6;--hot:#ffa58c;--paper:#fffdf6;--pen:#0b3a40;--head:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,5vw,42px)}h2{font-size:24px}h3{font-size:19px}p{margin:0;max-width:66ch}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:9px 18px;background:var(--panel);font-weight:700;touch-action:manipulation}
+button.main{background:var(--sun);color:#2b2200}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+select,input[type=search]{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--deep);padding:8px 12px;font-size:16px;width:100%}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun);flex:none}
+label{font-weight:700}
+[hidden]{display:none!important}
+main{max-width:1120px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 36px max(18px,env(safe-area-inset-left,0px))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.soft{color:var(--soft)}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;max-width:190px;min-height:54px;border-radius:14px;color:var(--soft);text-decoration:none;font:600 15px var(--head);display:grid;justify-items:center;align-content:center;gap:2px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:var(--panel);color:var(--sun)}
+.seg{display:flex;background:var(--deep);border-radius:16px;padding:4px}
+.seg button{flex:1;background:none;padding:8px 6px;color:var(--soft);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--sun);color:#2b2200}
+
+/* Afinador */
+#stage{display:grid;gap:8px 40px;margin-top:6px}
+#meter{text-align:center}
+#dial{width:100%;max-width:440px;display:block;margin:auto}
+#dial line,#dial path{stroke-linecap:round}
+#needle{transform-origin:160px 168px;transition:transform .12s linear,opacity .4s}
+#big{font:600 76px/1 var(--head);margin-top:-74px}
+#big small{font-size:24px;color:var(--soft);font-weight:500}
+#say{font:600 23px/1.2 var(--head);min-height:56px;display:grid;place-items:center;max-width:none}
+#sub{min-height:24px;font-size:15px;max-width:none}
+#meter.ok #big,#meter.ok #say{color:var(--ok)}#meter.off #say{color:var(--sun)}#meter.far #say{color:var(--hot)}
+#acts{justify-content:center;margin-top:10px}
+#headstock{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,200px) minmax(76px,1fr);align-items:stretch;max-width:460px;width:100%;margin:auto}
+#headstock svg{width:100%;display:block}
+.pegs{display:flex;flex-direction:column;padding-top:12%;gap:18%}
+.pegs button{height:76px;padding:6px;border-radius:20px;border:3px solid transparent;display:grid;place-content:center;justify-items:center;line-height:1.1}
+.pegs b{font:600 27px/1 var(--head)}
+.pegs span{font-size:13px;font-weight:600;color:var(--soft)}
+.pegs button.on{border-color:var(--sun)}
+.pegs button.done{background:var(--ok);color:#06363c}.pegs button.done span{color:#06363c}
+.str{stroke:#f6f3e6;stroke-width:3;fill:none}.str.on{stroke:var(--sun);stroke-width:5}.str.done{stroke:var(--ok)}
+#opts{display:grid;gap:14px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:46px;padding:0;font-size:22px}.step output{font:600 18px var(--head);min-width:84px;text-align:center}
+#tips{margin-top:32px}
+#tips ol{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:18px 32px}
+#tips li p{color:var(--soft)}
+
+/* Acordes */
+#pick{background:var(--paper);color:var(--pen);border-radius:24px;padding:18px;display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:18px;align-items:center;margin:16px 0}
+#pick h2{font-size:42px}#pick button{background:var(--pen);color:#fff}
+#pick dl{margin:8px 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px}#pick dt{font-weight:700}#pick dd{margin:0}
+.dg{width:100%;display:block}.dg text{font-family:var(--head);font-weight:600}
+#filters{display:grid;gap:10px;margin-top:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+#grid button{background:var(--paper);color:var(--pen);padding:10px 10px 6px;border:4px solid transparent;border-radius:18px}
+#grid button[aria-pressed=true]{border-color:var(--sun)}
+#grid b{font:600 20px/1.1 var(--head)}
+#lvhead{margin:20px 0 10px}
+
+/* Lições */
+#list{display:grid;gap:10px;margin-top:16px}
+#list a{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border-radius:18px;padding:14px;color:inherit;text-decoration:none}
+#list a>i{font:600 20px var(--head);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--deep)}
+#list a.done>i{background:var(--ok);color:#06363c}
+#list span{display:block;font-size:15px;color:var(--soft)}
+#bar{height:10px;border-radius:9px;background:var(--deep);margin-top:12px;overflow:hidden}#bar div{height:100%;background:var(--ok)}
+#how{padding-left:22px;margin:16px 0;display:grid;gap:9px;max-width:66ch}
+.ex{background:var(--deep);border-radius:22px;padding:16px;margin-top:16px}
+.bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.bars div{background:var(--paper);color:var(--pen);border-radius:14px;padding:8px 6px;text-align:center;border:4px solid transparent}
+.bars .now{border-color:var(--sun);background:#fff3c4}
+.bars b{font:600 19px var(--head)}.bars .dg{max-width:92px;margin:auto}.bars small{display:block;font-size:13px;line-height:1.25}
+.pat{display:flex;gap:4px;margin:12px 0}
+.pat span{flex:1;background:var(--panel);border-radius:10px;text-align:center;font:600 20px/1 var(--head);padding:10px 0 7px}
+.pat small{display:block;font:600 13px "Nunito Sans",sans-serif;color:var(--soft);margin-top:7px}
+.pat .now{background:var(--sun);color:#2b2200}.pat .now small{color:#2b2200}
+.tab{display:flex;flex-wrap:wrap;row-gap:14px;margin:12px 0;background:var(--paper);color:var(--pen);border-radius:14px;padding:12px 10px}
+.tab div{display:grid;grid-template-rows:repeat(4,24px);flex:0 0 auto;border-radius:8px}
+.tab span{display:grid;place-items:center;height:24px;background:linear-gradient(#7b9a9d,#7b9a9d) center/100% 1.5px no-repeat;font:600 17px/1 var(--head)}
+.tab span b{background:var(--paper);padding:0 3px;font-weight:600}
+.tab .k{width:22px;color:#4c6f73}.tab .k span{background:none}.tab .now{background:var(--sun)}.tab .now b{background:var(--sun)}
+.ctl{display:grid;gap:8px}.ctl .bpm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}.ctl output{font:600 17px var(--head);min-width:78px}
+.chk{display:flex;gap:9px;align-items:center;min-height:44px}
+#swap{margin-top:32px;background:var(--panel);border-radius:22px;padding:18px;display:grid;gap:12px}
+#swap .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tap{min-height:112px;font:600 34px/1.1 var(--head);background:var(--deep)}
+@media(min-width:760px){
+ body{padding-bottom:0}main{padding-top:92px}
+ nav{inset:0 0 auto;padding:8px}nav a{grid-auto-flow:column;justify-content:center;align-items:center;gap:9px;min-height:48px}
+ #stage{grid-template-columns:1.15fr 1fr;align-items:center}
+ #opts,#tips ol{grid-template-columns:1fr 1fr}
+ #filters{grid-template-columns:1.4fr 1fr}
+ #list{grid-template-columns:1fr 1fr}
+ #pick{grid-template-columns:190px minmax(0,1fr);padding:24px 28px;gap:32px}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Seções">
+ <a href="#afinador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a5 5 0 0 0 10 0V3M12 15v6"/></svg>Afinador</a>
+ <a href="#acordes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16M4 4v16M9.3 4v16M14.6 4v16M20 4v16M4 12h16M4 20h16"/></svg>Acordes</a>
+ <a href="#licoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Lições</a>
+</nav>
+<main>
+<section id="v-afinador">
+ <h1>Afinador</h1>
+ <div id="stage">
+  <div id="meter">
+   <svg id="dial" viewBox="0 0 320 190" role="img" aria-label="Mostrador do afinador"><g id="ticks"></g><g id="needle" opacity=".25"><path d="M160 60V34" stroke="#ffd23f" stroke-width="8"/></g></svg>
+   <div id="big">–</div>
+   <p id="say" aria-live="polite">Ligue o microfone e toque uma corda</p>
+   <p id="sub" class="soft"></p>
+   <div id="acts" class="row"><button id="mic" class="main">Ligar microfone</button><button id="hear">Ouvir a nota</button></div>
+  </div>
+  <div>
+   <div id="headstock"><div class="pegs" id="pl"></div>
+   <svg viewBox="0 0 200 330" aria-hidden="true">
+    <defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#e08b45"/><stop offset="1" stop-color="#b9602a"/></linearGradient></defs>
+    <path d="M62 330V268C60 240 22 236 20 200L12 44C12 26 34 34 52 22 74 8 86 22 100 22S126 8 148 22C166 34 188 26 188 44L180 200C178 236 140 240 138 268V330Z" fill="#8a4319"/>
+    <path d="M62 330V264C60 236 26 232 24 196L17 44C18 32 38 38 55 27 74 15 86 28 100 28S126 15 145 27C162 38 182 32 183 44L176 196C174 232 140 236 138 264V330Z" fill="url(#wood)"/>
+    <path d="M30 60C60 90 40 150 62 210M170 50C140 100 160 150 136 220M92 40C104 90 88 130 100 190" fill="none" stroke="#a5531f" stroke-width="2.5" opacity=".5"/>
+    <rect x="62" y="274" width="76" height="56" fill="#5a2c14"/><rect x="58" y="262" width="84" height="13" rx="4" fill="#fff6df"/>
+    <g id="strs"></g>
+    <g id="posts"></g>
+   </svg><div class="pegs" id="pr"></div></div>
+   <div class="row" style="justify-content:center;margin-top:12px"><button id="auto" aria-pressed="true">Achar a corda sozinho</button></div>
+  </div>
+ </div>
+ <div id="opts">
+  <div><label for="tuning">Afinação</label><select id="tuning"></select></div>
+  <div><label id="a4l">Referência do Lá</label><div class="step"><button id="a4d" aria-label="Diminuir referência">−</button><output id="a4" aria-labelledby="a4l"></output><button id="a4u" aria-label="Aumentar referência">+</button></div></div>
+ </div>
+ <div id="tips"><h2>Por que desafina tão rápido</h2>
+  <ol>
+   <li><h3>Corda nova ainda estica</h3><p>É a causa mais comum. Afine várias vezes ao dia nos primeiros dias e toque bastante. Costuma firmar em uma ou duas semanas.</p></li>
+   <li><h3>Ajude a corda a assentar</h3><p>Com a corda afinada, puxe-a de leve para longe do braço, no meio dela, e afine de novo. Repita até a nota quase não cair.</p></li>
+   <li><h3>Termine sempre subindo</h3><p>Se passou da nota, afrouxe até ficar abaixo e aperte de volta. Assim a tarraxa segura a corda sem folga.</p></li>
+   <li><h3>Confira as tarraxas</h3><p>Se a corda afrouxa e você vê o botão girar sozinho, a tarraxa está solta. Muitas têm um parafusinho na ponta: aperte um quarto de volta por vez.</p></li>
+   <li><h3>Ukulele pequeno, corda mole</h3><p>Quanto menor o braço, menos tensão, e qualquer folga vira diferença na nota. Se as cordas parecem moles demais, a afinação em Ré, um tom acima, pode ajudar. Suba aos poucos.</p></li>
+   <li><h3>Calor e dedo pesado</h3><p>Sol, carro quente e ar-condicionado mudam a nota. E no braço curto, apertar com muita força também deixa o acorde alto.</p></li>
+  </ol></div>
+</section>
+
+<section id="v-acordes" hidden>
+ <h1>Acordes</h1>
+ <div id="pick"><div id="pdg"></div><div><h2 id="pn"></h2><p id="pp"></p><dl><dt>Notas</dt><dd id="pk"></dd><dt>Dedos</dt><dd id="pf"></dd></dl><div class="row"><button id="strum">Tocar</button><button id="arp">Corda por corda</button></div></div></div>
+ <div id="filters"><div class="seg" id="lv"></div><div><input type="search" id="q" placeholder="Buscar: Am, Dó, sétima" aria-label="Buscar acorde" autocomplete="off"></div></div>
+ <div class="row" id="lvhead" style="justify-content:space-between"><p id="lvtxt" class="soft"></p><label class="chk"><input type="checkbox" id="left">Canhoto</label></div>
+ <div id="grid"></div>
+</section>
+
+<section id="v-licoes" hidden>
+ <h1>Lições</h1><p id="ptxt" class="soft" style="margin-top:6px"></p><div id="bar"><div></div></div>
+ <div class="seg" id="llv" style="margin-top:16px"></div><div id="list"></div>
+ <div id="swap"><h2>Treino de trocas em 1 minuto</h2><p>Escolha dois acordes e conte quantas trocas limpas você faz. Toque no botão grande a cada troca, ou peça para alguém contar.</p>
+  <div class="two"><div><label for="s1">De</label><select id="s1"></select></div><div><label for="s2">Para</label><select id="s2"></select></div></div>
+  <button id="tap">Começar</button><p id="rec" class="soft" aria-live="polite"></p></div>
+</section>
+<section id="v-licao" hidden></section>
+</main>
+<script src="tuner.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
