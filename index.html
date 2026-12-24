@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ukulele em casa</title>
-<meta name="claude:search" content="Afinador de ukulele com microfone, notas de referência e cinco afinações. Tem uma biblioteca de 72 acordes com desenho e som, em três níveis, 19 lições com exercícios que tocam junto e 14 músicas ensinadas por etapas, com letra nas de domínio público. Fundo verde-água escuro, com o desenho da mão do ukulele e detalhes em amarelo. Ukulele tuner, chord library, lessons and songs in Brazilian Portuguese.">
+<meta name="claude:search" content="Afinador de ukulele com microfone, notas de referência e cinco afinações. Tem uma biblioteca de 72 acordes com desenho e som, em três níveis, 19 lições com exercícios que tocam junto e 14 músicas ensinadas por etapas, com letra nas de domínio público. O modo criança, para 2 a 6 anos, usa bichos, cores e voz, sem leitura. Fundo verde-água escuro, com o desenho da mão do ukulele e detalhes em amarelo. Ukulele tuner, chord library, lessons and songs in Brazilian Portuguese.">
 <meta name="theme-color" content="#07535c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -122,7 +122,9 @@ nav a[aria-current]{background:var(--panel);color:var(--sun)}
  #grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:420px){nav{padding-inline:4px;gap:2px}nav a{font-size:13px}}
 </style>
+<link rel="stylesheet" href="kids.css">
 </head>
 <body>
 <nav aria-label="Seções">
@@ -130,6 +132,7 @@ nav a[aria-current]{background:var(--panel);color:var(--sun)}
  <a href="#acordes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16M4 4v16M9.3 4v16M14.6 4v16M20 4v16M4 12h16M4 20h16"/></svg>Acordes</a>
  <a href="#licoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Lições</a>
  <a href="#musicas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Músicas</a>
+ <a href="#criancas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><circle cx="5" cy="6" r="2.500"/><circle cx="19" cy="6" r="2.500"/><path d="M9 12v.1M15 12v.1M9 16c2 1.600 4 1.600 6 0"/></svg>Crianças</a>
 </nav>
 <main>
 <section id="v-afinador">
@@ -194,10 +197,12 @@ nav a[aria-current]{background:var(--panel);color:var(--sun)}
  <h2 class="gh">Sucessos, só os acordes</h2><div class="cards" id="mhits"></div>
 </section>
 <section id="v-musica" hidden></section>
+<section id="v-criancas" hidden><div id="kids"></div></section>
 </main>
 <script src="tuner.js"></script>
 <script src="data.js"></script>
 <script src="songs.js"></script>
 <script src="app.js"></script>
+<script src="kids.js"></script>
 </body>
 </html>

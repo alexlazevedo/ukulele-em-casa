@@ -98,13 +98,23 @@ function reading(f, now) {
     else show(a > 50 ? 'far' : 'off', c < 0 ? (a > 50 ? 'Aperte a corda, falta bastante' : a > 15 ? 'Aperte a corda' : 'Aperte só um pouquinho') : (a > 50 ? 'Afrouxe a corda, passou bastante' : a > 15 ? 'Afrouxe a corda' : 'Afrouxe só um pouquinho'), sub);
   }
 }
+// Modo criança: avisa qual corda foi tocada, uma vez por toque
+let ear = null, eCand = -1, eN = 0, eLast = -1, eLow = 1;
+function listen(r) {
+  if (r.rms < .004) { eLast = -1; eN = 0; eLow = 1; return; }
+  eLow = Math.min(eLow, r.rms);
+  if (!r.f) return;
+  const m = Tuner.match(r.f, open(), S.a4); if (Math.abs(m.cents) > 145) return;
+  if (m.i !== eCand) { eCand = m.i; eN = 0; }
+  if (++eN >= 3 && (m.i !== eLast || r.rms > eLow * 1.8)) { eLast = m.i; eLow = r.rms; ear(m.i); }
+}
 function loop() {
   if (!mic) return;
   requestAnimationFrame(loop);
   const now = performance.now(); if (now - lastSay < 40) return; lastSay = now;
   if (now > deaf) {
     mic.an.getFloatTimeDomainData(mic.buf);
-    const r = Tuner.detect(mic.buf, mic.ctx.sampleRate); if (r.f) return reading(r.f, now);
+    const r = Tuner.detect(mic.buf, mic.ctx.sampleRate); if (ear) return listen(r); if (r.f) return reading(r.f, now);
   }
   if (heard && now - heard > 2200) { heard = 0; hist = []; okSince = 0; curString = -1; paint(); idle(); }
 }
@@ -403,12 +413,13 @@ function route() {
   if (h.startsWith('licao-')) v = lesson(h.slice(6)) ? 'licao' : 'licoes';
   if (h.startsWith('musica-')) v = song(h.slice(7)) ? 'musica' : 'musicas';
   if (!$('v-' + v)) v = 'afinador';
-  was = h; if (v !== 'afinador') micOff(); if (v === 'licoes') { lessons(); recT(); } if (v === 'musicas') songs();
+  was = h; if (v !== 'afinador' && v !== 'criancas') micOff(); window.Kids?.show(v === 'criancas'); if (v === 'licoes') { lessons(); recT(); } if (v === 'musicas') songs();
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + ({ licao: 'licoes', musica: 'musicas' }[v] || v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+window.Uke = { audio, play, strum, stop, open, micOn, micOff, CH, S, hasMic: () => !!mic, listen: f => { ear = f; eLast = -1; }, mute: ms => { deaf = Math.max(deaf, performance.now() + ms); eLast = -1; } };
 reset(); grid(); route();
 
 // Fora do Claude, o site pode ser instalado e funciona sem internet.
