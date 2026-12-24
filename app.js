@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), NS = 'ukulele.v1';
-let S = { done: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
+let S = { done: {}, songs: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(NS) || '{}') }; } catch {}
 if (!TUNINGS[S.tuning]) S.tuning = 'gcea';
 const save = () => { try { localStorage.setItem(NS, JSON.stringify(S)); } catch {} };
@@ -46,7 +46,7 @@ function chunk(t) {
   const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .3; s.buffer = b; s.connect(g).connect(out); s.start(t);
 }
 const midis = c => c.frets.map((f, i) => open()[i] + f);
-function strum(c, t, up, len) { const m = midis(c), o = up ? [3, 2, 1] : [0, 1, 2, 3]; o.forEach((s, i) => play(m[s], t + i * .016, up ? .24 : .3, len)); }
+function strum(c, t, up, len, vol = 1) { const m = midis(c), o = up ? [3, 2, 1] : [0, 1, 2, 3]; o.forEach((s, i) => play(m[s], t + i * .016, (up ? .24 : .3) * vol, len)); }
 
 /* ---------- Afinador ---------- */
 let mic = null, lock = -1, heard = 0, hist = [], okSince = 0, lastSay = 0, deaf = 0, curString = -1; const done = [0, 0, 0, 0];
@@ -197,6 +197,7 @@ function stop() {
 }
 // Eventos do exercício em tempos: [tempo, duração, função de som, seletor visual]
 function events(x) {
+  if (x.type === 'song') return songEvents(x);
   const ev = []; let len;
   if (x.type === 'mel') {
     let t = 0; x.notes.split(' ').forEach((n, k) => { const [s, f, d] = n.split(':').map(Number); ev.push([t, d, (at, sec) => play(open()[4 - s] + f, at, .55, d * sec), [`[data-n="${k}"]`]]); t += d; }); len = t;
@@ -212,10 +213,26 @@ function events(x) {
   }
   return { ev, len };
 }
+// Música: a melodia segue as sílabas e a batida segue os compassos, com o acorde do momento
+function songEvents({ s, p, tk }) {
+  const t0 = tk[0].t, last = tk[tk.length - 1], t1 = last.t + last.d, ev = [], n = s.pat.length;
+  let seen = 0;
+  for (const k of tk) {
+    if (k.syl !== '_') seen = k.k;
+    ev.push([k.t - t0, k.d, (at, sec) => k.midi != null && play(k.midi - 60 + open()[1], at, .6, k.d * sec), [`[data-n="${seen}"]`], 'snd']);
+  }
+  for (let j = 0, t = s.pickup; t < t1; t = s.pickup + ++j / 2) {
+    const a = s.pat[j % n]; if (t < t0 || a === '-') continue;
+    const c = p.chords.filter(c => c[0] <= t).pop(); if (!c) continue;
+    let h = 1; while (h < n && s.pat[(j + h) % n] === '-') h++;
+    ev.push([t - t0, h / 2, (at, sec) => strum(CH[c[1]], at, a === 'U', h / 2 * sec, .6), [`[data-c="${c[1]}"]`], 'acc']);
+  }
+  return { ev: ev.sort((a, b) => a[0] - b[0]), len: Math.ceil((t1 - t0) / s.beats) * s.beats };
+}
 function start(x, el, btn, st) {
   stop(); micOff(); audio();
   const { ev, len } = events(x), me = P = { el, btn, st, off: false }; btn.textContent = 'Parar';
-  let t = ctx.currentTime + .15, beat = -x.beats - (x.pickup || 0), next = beat, i = 0, lap = 0;
+  let t = ctx.currentTime + .15, beat = -x.beats - (x.beats - (x.pickup || 0)) % x.beats, next = beat, i = 0, lap = 0;
   // "pos" anda em tempos; cada batida é agendada com a velocidade do momento
   me.iv = setInterval(() => {
     const at = b => t + (b - beat) * 60 / +el.querySelector('input[type=range]').value;
@@ -228,15 +245,25 @@ function start(x, el, btn, st) {
       else {
         if (b === 0) later(me, tb, () => st.textContent = '');
         while (lap * len + ev[i][0] < b + 1) {
-          const [et, , fn, q] = ev[i], w = tb + (lap * len + et - b) * sec;
-          if (el.querySelector('.snd').checked) fn(w, sec);
-          later(me, w, () => { el.querySelectorAll('.now').forEach(e => e.classList.remove('now')); q.forEach(s => el.querySelector(s)?.classList.add('now')); });
+          const [et, , fn, q, kind = 'snd'] = ev[i], w = tb + (lap * len + et - b) * sec;
+          if (el.querySelector('.' + kind)?.checked) fn(w, sec);
+          later(me, w, () => q.forEach(s => {
+            const e = el.querySelector(s); if (e?.classList.contains('now')) return;
+            el.querySelectorAll('.now' + s.replace(/=.*/, ']')).forEach(o => o.classList.remove('now')); e?.classList.add('now');
+            if (s[6] === 'n') { el.querySelectorAll('.now[data-m]').forEach(o => o.classList.remove('now')); el.querySelector(s.replace('data-n', 'data-m'))?.classList.add('now'); if (x.full) follow(e); }
+          }));
           if (++i === ev.length) { i = 0; lap++; }
         }
       }
       next++;
     }
   }, 25);
+}
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let row = null;
+function follow(e) { // mantém o verso atual à vista
+  const l = e?.closest('.ln'); if (!l || l === row) return; row = l;
+  const b = l.getBoundingClientRect(); if (b.top < 190 || b.bottom > innerHeight - 110) l.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
 }
 const later = (me, at, fn) => setTimeout(() => { if (!me.off) fn(); }, Math.max(0, (at - ctx.currentTime) * 1000));
 
@@ -249,7 +276,30 @@ function lessons() {
   $('list').innerHTML = LESSONS.filter(l => l.lv === llv).map((l, i) => `<a href="#licao-${l.id}" class="${S.done[l.id] ? 'done' : ''}"><i>${S.done[l.id] ? '✓' : i + 1}</i><div><h3>${l.t}</h3><span>${l.goal}</span></div><span>${l.min} min</span></a>`).join('');
 }
 segs($('llv'), () => llv, k => { llv = k; lessons(); });
+// Letra com o acorde em cima da sílaba; sílabas da mesma palavra não quebram de linha
+function verse(tk) {
+  let h = '', word = '';
+  const end = () => { if (word) h += `<span class="w">${word}</span> `; word = ''; };
+  tk.forEach((k, i) => {
+    if (k.syl === '_') { if (k.mark) { end(); word = `<span class="tk"><b>${k.mark}</b><span>&nbsp;</span></span>`; end(); } return; }
+    let j = i + 1; while (tk[j]?.syl === '_') j++;
+    const cont = k.syl.endsWith('-'), last = !tk[j];
+    word += `<span class="tk" data-n="${k.k}">${k.mark ? `<b>${k.mark}</b>` : ''}<span>${k.syl === '♪' ? NOTE_PT[k.midi % 12] : cont && !last ? k.syl.slice(0, -1) : k.syl}</span></span>`;
+    if (!cont) end();
+  });
+  end(); return `<p class="ln">${h}</p>`;
+}
+const fretOf = m => m >= 69 ? [1, m - 69] : m >= 64 ? [2, m - 64] : [3, m - 60];
+function songTab(tk) {
+  let n = 0;
+  return `<div class="tab" role="img" aria-label="Tablatura do verso"><div class="k">${[3, 2, 1, 0].map(i => `<span>${PC[open()[i] % 12]}</span>`).join('')}</div>` + tk.map(k => { const [s, f] = fretOf(k.midi); if (k.syl !== '_') n = k.k; return `<div ${k.syl !== '_' ? `data-m="${n}"` : ''} style="width:${15 + Math.min(k.d, 3) * 9}px">${[1, 2, 3, 4].map(r => `<span>${r === s ? `<b>${f}</b>` : ''}</span>`).join('')}</div>`; }).join('') + '</div>';
+}
 const exHTML = x => {
+  if (x.type === 'song') {
+    const by = x.tk.reduce((a, k) => ((a[k.line] ??= []).push(k), a), {}), names = [...new Set(x.tk.map(k => k.ch).filter(Boolean))];
+    return (x.t ? `<h3>${x.t}</h3>` : '') + (x.full ? `<div class="mini">${names.map(c => `<div data-c="${c}"><b>${c}</b>${diagram(CH[c], false)}</div>`).join('')}</div>` : '') +
+      `<div class="lyr">${Object.values(by).map(verse).join('')}</div>` + (!x.full && x.tk[0].midi != null ? songTab(x.tk) : '');
+  }
   let h = `<h3>${x.t}</h3>`;
   if (x.type === 'mel') {
     h += `<div class="tab" role="img" aria-label="Tablatura"><div class="k">${[3, 2, 1, 0].map(i => `<span>${PC[open()[i] % 12]}</span>`).join('')}</div>` + x.notes.split(' ').map((n, k) => { const [s, f, d] = n.split(':'); return `<div data-n="${k}" style="width:${16 + d * 18}px">${[1, 2, 3, 4].map(r => `<span>${r == s ? `<b>${f}</b>` : ''}</span>`).join('')}</div>`; }).join('') + '</div>';
@@ -262,22 +312,71 @@ const exHTML = x => {
   return h;
 };
 let seq = 0;
+function exBox(x) {
+  const d = document.createElement('div'), n = ++seq, song = x.type === 'song', ck = (c, t) => `<label class="chk"><input type="checkbox" class="${c}" id="${c}${n}" checked>${t}</label>`; d.className = 'ex' + (x.full ? ' full' : '');
+  const sound = song ? (x.tk.some(k => k.midi != null) ? ck('snd', 'Melodia') : '') + ck('acc', 'Acordes') : ck('snd', 'Som do ukulele');
+  const ctl = `<div class="ctl"><div class="bpm"><output>${x.bpm} bpm</output><input type="range" id="r${n}" min="40" max="200" value="${x.bpm}" aria-label="Velocidade"></div><div class="row"><button class="main go">Tocar junto</button><b class="st" aria-live="polite"></b></div><div class="row">${sound}${ck('met', 'Metrônomo')}</div></div>`;
+  d.innerHTML = x.full ? ctl + exHTML(x) : exHTML(x) + ctl;
+  d.querySelector('input[type=range]').oninput = e => d.querySelector('output').textContent = e.target.value + ' bpm';
+  const go = d.querySelector('.go'); go.onclick = () => P?.btn === go ? stop() : start(x, d, go, d.querySelector('.st'));
+  return d;
+}
 function lesson(id) {
   const l = LESSONS.find(l => l.id === id); if (!l) return false;
   const i = LESSONS.indexOf(l), nx = LESSONS[i + 1], v = $('v-licao'); llv = l.lv;
   [...$('llv').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === llv));
   v.innerHTML = `<p><a href="#licoes" style="color:var(--sun);font-weight:700;display:inline-block;padding:10px 0">← Todas as lições</a></p><p class="soft">${LEVELS[l.lv]}, ${l.min} minutos</p><h1>${l.t}</h1><p style="margin-top:8px;font-size:18px">${l.goal}</p><ol id="how">${l.steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
-  l.ex.forEach(x => {
-    const d = document.createElement('div'), n = ++seq; d.className = 'ex';
-    d.innerHTML = exHTML(x) + `<div class="ctl"><div class="bpm"><output>${x.bpm} bpm</output><input type="range" id="r${n}" min="40" max="160" value="${x.bpm}" aria-label="Velocidade"></div><div class="row"><button class="main go">Tocar junto</button><b class="st" aria-live="polite"></b></div><div class="row"><label class="chk"><input type="checkbox" class="snd" id="s${n}" checked>Som do ukulele</label><label class="chk"><input type="checkbox" class="met" id="m${n}" checked>Metrônomo</label></div></div>`;
-    d.querySelector('input[type=range]').oninput = e => d.querySelector('output').textContent = e.target.value + ' bpm';
-    const go = d.querySelector('.go'); go.onclick = () => P?.btn === go ? stop() : start(x, d, go, d.querySelector('.st'));
-    v.append(d);
-  });
+  l.ex.forEach(x => v.append(exBox(x)));
   const f = document.createElement('div'); f.style.marginTop = '22px';
   f.innerHTML = `<h3>Passe adiante quando</h3><p style="margin:6px 0 14px">${l.pass}</p><div class="row"><button class="ok"></button>${nx ? `<a href="#licao-${nx.id}" style="color:var(--sun);font-weight:700;padding:10px 0">Próxima: ${nx.t}</a>` : ''}</div>`;
   const ok = f.querySelector('.ok'), lab = () => { ok.textContent = S.done[id] ? 'Concluída ✓ (desfazer)' : 'Marcar como concluída'; ok.className = 'ok' + (S.done[id] ? '' : ' main'); };
   ok.onclick = () => { S.done[id] ? delete S.done[id] : S.done[id] = 1; save(); lab(); }; lab(); v.append(f);
+  return true;
+}
+
+/* ---------- Músicas ---------- */
+let mlv = 'b';
+const ALL = [...SONGS, ...HITS], used = s => [...new Set(s.lines ? parseSong(s).chords.map(c => c[1]) : s.sec.flatMap(x => x[1].split(' ')))];
+function songs() {
+  const card = s => `<a href="#musica-${s.id}" class="${S.songs[s.id] ? 'done' : ''}"><i>${S.songs[s.id] ? '✓' : '♪'}</i><div><h3>${s.t}</h3><span>${s.by}</span><span>${used(s).join(', ')}</span></div></a>`;
+  const put = (id, l) => { $(id).innerHTML = l.map(card).join(''); $(id).previousElementSibling.hidden = !l.length; };
+  put('mfree', SONGS.filter(s => s.lv === mlv)); put('mhits', HITS.filter(s => s.lv === mlv));
+}
+segs($('mlv'), () => mlv, k => { mlv = k; songs(); });
+const uniqPairs = cs => { const o = []; cs.forEach((c, i) => { const n = cs[i + 1]; if (n && n !== c && !o.some(p => p.includes(c) && p.includes(n))) o.push([c, n]); }); return o.slice(0, 4); };
+function song(id) {
+  const s = ALL.find(s => s.id === id); if (!s) return false; mlv = s.lv;
+  [...$('mlv').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mlv));
+  const v = $('v-musica'), p = s.lines && parseSong(s), cs = used(s), slow = Math.max(40, Math.round(s.bpm * .65 / 2) * 2);
+  const seqn = p ? p.chords.map(c => c[1]) : s.sec.flatMap(x => x[1].split(' '));
+  const quarter = s.beats === 3 ? 'D-D-D-' : s.beats === 2 ? 'D-D-' : 'D-D-D-D-';
+  const steps = [['Acordes', b => {
+    b.innerHTML = `<p>Toque em cada acorde para ouvir. Depois treine as trocas que aparecem na música.</p><div class="big">${cs.map(c => `<button data-c="${c}"><b>${c}</b>${diagram(CH[c])}</button>`).join('')}</div>`;
+    b.querySelector('.big').onclick = e => { const x = e.target.closest('button'); if (x) { stop(); audio(); strum(CH[x.dataset.c], ctx.currentTime + .03); } };
+    uniqPairs(seqn).forEach(([a, c]) => b.append(exBox({ type: 'strum', t: `De ${a} para ${c}`, bpm: 60, beats: 4, chords: `${a} ${c} ${a} ${c}`, pat: 'D-D-D-D-' })));
+  }], ['Batida', b => {
+    b.innerHTML = '<p>Primeiro uma batida por tempo, para firmar o pulso. Depois a batida da música.</p>';
+    const four = (cs.length > 1 ? [...cs, ...cs, ...cs].slice(0, 4) : [cs[0], cs[0], cs[0], cs[0]]).join(' ');
+    b.append(exBox({ type: 'strum', t: 'Só o pulso', bpm: slow, beats: s.beats, chords: four, pat: quarter }), exBox({ type: 'strum', t: 'A batida da música', bpm: slow, beats: s.beats, chords: four, pat: s.pat }));
+  }]];
+  if (p) {
+    const phrase = n => p.tk.filter(k => k.line === n), mel = p.tk[0].midi != null;
+    steps.push(['Por partes', b => {
+      b.innerHTML = `<p>Cada parte se repete até você parar. ${mel ? 'A tablatura mostra a melodia, se quiser tocá-la nota por nota. Para só acompanhar, desligue a melodia e cante.' : 'Esta música não tem melodia-guia: toque os acordes e cante.'}</p>`;
+      s.lines.forEach((_, n) => { const tk = phrase(n); b.append(exBox({ type: 'song', t: `Parte ${n + 1}`, s, p, tk, beats: s.beats, bpm: slow, pickup: ((s.pickup - tk[0].t) % s.beats + s.beats) % s.beats })); });
+    }], ['Música inteira', b => {
+      b.append(exBox({ type: 'song', full: true, s, p, tk: p.tk, beats: s.beats, bpm: s.bpm, pickup: s.pickup }));
+      if (s.more) b.insertAdjacentHTML('beforeend', `<h3 style="margin-top:22px">Outra estrofe, na mesma melodia</h3>${s.more.map(m => `<p style="white-space:pre-line;margin-top:8px;font-size:18px">${m}</p>`).join('')}`);
+    }]);
+  } else steps.push(['Música inteira', b => {
+    b.innerHTML = `<p>A letra e a melodia têm direitos autorais, então aqui ficam só os acordes. Toque junto com a gravação.</p><p><a class="lk" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.t.replace('’', "'") + ' ' + s.by.replace(/^Na (voz|versão) de /, '') + ' official')}" target="_blank" rel="noopener">Procurar a gravação no YouTube</a></p>`;
+    s.sec.forEach(([t, c]) => b.append(exBox({ type: 'strum', t, bpm: s.bpm, beats: s.beats, chords: c, pat: s.pat })));
+  }]);
+  v.innerHTML = `<p><a href="#musicas" class="lk">← Todas as músicas</a></p><h1>${s.t}</h1><p class="soft" style="margin-top:4px">${s.by}</p><p style="margin-top:10px">${s.tip}</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="ok"></button></div>`;
+  const go = i => { stop(); row = null; const b = document.createElement('div'); b.id = 'sbody'; steps[i][1](b); $('sbody').replaceWith(b); [...$('sst').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); };
+  $('sst').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); }; go(0);
+  const ok = v.querySelector('.ok'), lab = () => { ok.textContent = S.songs[id] ? 'Já sei tocar ✓ (desfazer)' : 'Já sei tocar'; ok.className = 'ok' + (S.songs[id] ? '' : ' main'); };
+  ok.onclick = () => { S.songs[id] ? delete S.songs[id] : S.songs[id] = 1; save(); lab(); }; lab();
   return true;
 }
 
@@ -302,10 +401,11 @@ function route() {
   let h = location.hash.slice(1) || 'afinador', v = h;
   if (h === was) return; stop(); if (W) endSwap(false);
   if (h.startsWith('licao-')) v = lesson(h.slice(6)) ? 'licao' : 'licoes';
+  if (h.startsWith('musica-')) v = song(h.slice(7)) ? 'musica' : 'musicas';
   if (!$('v-' + v)) v = 'afinador';
-  was = h; if (v !== 'afinador') micOff(); if (v === 'licoes') { lessons(); recT(); }
+  was = h; if (v !== 'afinador') micOff(); if (v === 'licoes') { lessons(); recT(); } if (v === 'musicas') songs();
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
-  document.querySelectorAll('nav a').forEach(a => a.hash === '#' + (v === 'licao' ? 'licoes' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a').forEach(a => a.hash === '#' + ({ licao: 'licoes', musica: 'musicas' }[v] || v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);

@@ -5,6 +5,7 @@ Afinador, biblioteca de acordes e lições de ukulele em português. Funciona no
 - **Afinador:** microfone ou som de referência, cinco afinações, Lá ajustável.
 - **Acordes:** 72, em três níveis, com desenho, dedos, notas e som.
 - **Lições:** 19, em três níveis, com exercícios que tocam junto e metrônomo.
+- **Músicas:** 14, ensinadas por etapas. Letra e melodia só nas de domínio público; nas outras, só os acordes.
 
 O som do microfone é analisado no próprio aparelho e não é gravado nem enviado.
 
@@ -14,4 +15,4 @@ Em *Settings > Pages*, escolha *Deploy from a branch*, `main`, pasta `/ (root)`.
 
 ## Mexer no código
 
-Sem etapa de build. `data.js` tem os acordes e as lições, `tuner.js` a detecção de nota, `app.js` a interface. `node test.js` confere a precisão do afinador e as notas de cada acorde.
+Sem etapa de build. `data.js` tem os acordes e as lições, `songs.js` as músicas, `tuner.js` a detecção de nota, `app.js` a interface. `node test.js` confere a precisão do afinador e as notas de cada acorde; `node test-songs.js` confere a melodia das músicas com os acordes.
