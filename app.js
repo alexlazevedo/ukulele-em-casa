@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), NS = 'ukulele.v1';
-let S = { done: {}, songs: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
+let S = { done: {}, songs: {}, lyr: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(NS) || '{}') }; } catch {}
 if (!TUNINGS[S.tuning]) S.tuning = 'gcea';
 const save = () => { try { localStorage.setItem(NS, JSON.stringify(S)); } catch {} };
@@ -353,6 +353,16 @@ function songs() {
   put('mfree', SONGS.filter(s => s.lv === mlv)); put('mhits', HITS.filter(s => s.lv === mlv));
 }
 segs($('mlv'), () => mlv, k => { mlv = k; songs(); });
+// Letra colada pela pessoa: fica só neste aparelho, nunca vai para o site
+function myLyrics(s) {
+  const d = document.createElement('div'); d.className = 'ex';
+  const q = encodeURIComponent('letra ' + s.t.replace('’', "'") + (s.sec ? ' ' + s.by.replace(/^Na (voz|versão) de /, '') : ''));
+  d.innerHTML = `<h3>Minha letra</h3><p class="mine" hidden></p><div class="edit"><p class="soft" style="margin:6px 0">Cole a letra aqui para tocar lendo. Ela fica guardada só neste aparelho.</p><textarea id="lyr" rows="8" aria-label="Letra da música"></textarea><p><a class="lk" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Procurar a letra</a></p></div><button class="sw"></button>`;
+  const ta = d.querySelector('textarea'), mine = d.querySelector('.mine'), sw = d.querySelector('.sw'); ta.value = S.lyr[s.id] || '';
+  const show = edit => { mine.textContent = ta.value; mine.hidden = edit; d.querySelector('.edit').hidden = !edit; sw.textContent = edit ? 'Pronto' : 'Editar a letra'; sw.onclick = () => show(edit ? !ta.value.trim() : true); };
+  ta.oninput = () => { if (ta.value.trim()) S.lyr[s.id] = ta.value; else delete S.lyr[s.id]; save(); };
+  show(!ta.value); return d;
+}
 const uniqPairs = cs => { const o = []; cs.forEach((c, i) => { const n = cs[i + 1]; if (n && n !== c && !o.some(p => p.includes(c) && p.includes(n))) o.push([c, n]); }); return o.slice(0, 4); };
 function song(id) {
   const s = ALL.find(s => s.id === id); if (!s) return false; mlv = s.lv;
@@ -376,11 +386,13 @@ function song(id) {
       s.lines.forEach((_, n) => { const tk = phrase(n); b.append(exBox({ type: 'song', t: `Parte ${n + 1}`, s, p, tk, beats: s.beats, bpm: slow, pickup: ((s.pickup - tk[0].t) % s.beats + s.beats) % s.beats })); });
     }], ['Música inteira', b => {
       b.append(exBox({ type: 'song', full: true, s, p, tk: p.tk, beats: s.beats, bpm: s.bpm, pickup: s.pickup }));
+      if (s.nolyr) b.append(myLyrics(s));
       if (s.more) b.insertAdjacentHTML('beforeend', `<h3 style="margin-top:22px">Outra estrofe, na mesma melodia</h3>${s.more.map(m => `<p style="white-space:pre-line;margin-top:8px;font-size:18px">${m}</p>`).join('')}`);
     }]);
   } else steps.push(['Música inteira', b => {
-    b.innerHTML = `<p>A letra e a melodia têm direitos autorais, então aqui ficam só os acordes. Toque junto com a gravação.</p><p><a class="lk" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.t.replace('’', "'") + ' ' + s.by.replace(/^Na (voz|versão) de /, '') + ' official')}" target="_blank" rel="noopener">Procurar a gravação no YouTube</a></p>`;
+    b.innerHTML = `<p>A letra e a melodia têm direitos autorais, então o app traz só os acordes. Toque junto com a gravação e, se quiser, cole a letra no fim da página.</p><p><a class="lk" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.t.replace('’', "'") + ' ' + s.by.replace(/^Na (voz|versão) de /, '') + ' official')}" target="_blank" rel="noopener">Procurar a gravação no YouTube</a></p>`;
     s.sec.forEach(([t, c]) => b.append(exBox({ type: 'strum', t, bpm: s.bpm, beats: s.beats, chords: c, pat: s.pat })));
+    b.append(myLyrics(s));
   }]);
   v.innerHTML = `<p><a href="#musicas" class="lk">← Todas as músicas</a></p><h1>${s.t}</h1><p class="soft" style="margin-top:4px">${s.by}</p><p style="margin-top:10px">${s.tip}</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="ok"></button></div>`;
   const go = i => { stop(); row = null; const b = document.createElement('div'); b.id = 'sbody'; steps[i][1](b); $('sbody').replaceWith(b); [...$('sst').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); };

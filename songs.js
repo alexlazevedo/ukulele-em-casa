@@ -28,7 +28,7 @@ const SONGS = [
     lines: ['A-:c:1 [F]ma-:f:2 zing:a:.5 _:f:.5 grace,:a:2 how:g:1 [Bb]sweet:f:2 the:d:1 [F]sound,:c:2', 'that:c:1 saved:f:2 a:a:.5 _:f:.5 wretch:a:2 like:g:1 [C7]me!:C:5', 'I:a:1 [F]once:C:2 was:a:.5 _:f:.5 lost,:a:2 but:g:1 [Bb]now:f:2 am:d:1 [F]found,:c:2', 'was:c:1 blind,:f:2 but:a:.5 _:f:.5 [C7]now:a:2 I:g:1 [F]see.:f:5'],
     more: ['’Twas grace that taught my heart to fear,\nand grace my fears relieved.\nHow precious did that grace appear\nthe hour I first believed!'] },
   { id: 'parabens', lv: 'i', t: 'Parabéns pra você', by: 'Melodia de Patty e Mildred Hill, 1893', beats: 3, pickup: 1, bpm: 92, pat: 'D-D-D-', nolyr: true,
-    tip: 'A letra em português é de Berta Celeste e ainda tem direitos autorais, por isso não aparece aqui. A melodia é livre, e a letra você já sabe.',
+    tip: 'A letra em português é de Berta Celeste e ainda tem direitos autorais, por isso não aparece aqui. A melodia é livre, e a letra você já sabe ou pode colar na etapa “Música inteira”.',
     lines: ['♪:c:.75 ♪:c:.25 [F]♪:d:1 ♪:c:1 ♪:f:1 [C7]♪:e:2', '♪:c:.75 ♪:c:.25 ♪:d:1 ♪:c:1 ♪:g:1 [F]♪:f:2', '♪:c:.75 ♪:c:.25 ♪:C:1 ♪:a:1 ♪:f:1 [Bb]♪:e:1 ♪:d:1', '♪:a#:.75 ♪:a#:.25 [F]♪:a:1 ♪:f:1 [C7]♪:g:1 [F]♪:f:2'] },
   { id: 'green', lv: 'a', t: 'Greensleeves', by: 'Tradicional inglesa, século 16', beats: 3, pickup: 1, bpm: 138, pat: 'D---U-',
     tip: 'O acorde muda em quase todo compasso. No refrão a melodia chega ao traste 10; em braço curto, toque só o acompanhamento.',
