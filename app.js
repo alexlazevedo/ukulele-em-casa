@@ -350,7 +350,7 @@ const ALL = [...SONGS, ...HITS], used = s => [...new Set(s.lines ? parseSong(s).
 function songs() {
   const card = s => `<a href="#musica-${s.id}" class="${S.songs[s.id] ? 'done' : ''}"><i>${S.songs[s.id] ? '✓' : '♪'}</i><div><h3>${s.t}</h3><span>${s.by}</span><span>${used(s).join(', ')}</span></div></a>`;
   const put = (id, l) => { $(id).innerHTML = l.map(card).join(''); $(id).previousElementSibling.hidden = !l.length; };
-  put('mfree', SONGS.filter(s => s.lv === mlv)); put('mhits', HITS.filter(s => s.lv === mlv));
+  put('mfree', SONGS.filter(s => s.lv === mlv)); for (const [id, br] of [['mbr', 1], ['mhits', 0]]) put(id, HITS.filter(s => s.lv === mlv && !!s.br === !!br));
 }
 segs($('mlv'), () => mlv, k => { mlv = k; songs(); });
 // Janelinha com o player oficial do YouTube, que continua aberta ao mudar de etapa.
