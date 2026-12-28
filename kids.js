@@ -225,6 +225,76 @@ function repete() {
   start();
 }
 
+/* ---------- Ritmo: o sapo pula as folhas, a criança toca quando ele pousa ---------- */
+// x = um toque, d = dois toques rápidos, - = silêncio. Cada letra dura um tempo.
+const LEAF = '<path d="M50 14C78 14 94 32 94 52S76 88 50 88 6 72 6 52c0-10 4-18 11-25l27 22-9-33q7-2 15-2z" fill="#3fae5a" stroke="#23783a" stroke-width="4" stroke-linejoin="round"/>';
+const BEATS = [['xxxx'], ['x-x-', 'xxx-', 'xx-x', 'x-xx'], ['xxdx', 'dxx-', 'xdxx', 'dxdx', 'xxd-']];
+const PADS = { x: `<svg viewBox="0 0 100 100" aria-hidden="true">${LEAF}</svg>`, d: `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 24) scale(.48)">${LEAF}</g><g transform="translate(52 24) scale(.48)">${LEAF}</g></svg>`, '-': `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(16 16) scale(.68)">${SIGN.moon}</g></svg>` };
+function ritmo() {
+  screen('#a9e4ec', `${starsHTML}<div class="klv">${['x', '-', 'd'].map((k, i) => `<button data-l="${i}" aria-label="Nível ${i + 1}">${PADS[k]}</button>`).join('')}</div><div class="kpond"><div class="kpads"></div><div class="kfrog"><div>${pet(0)}</div></div></div><button class="kdrum" aria-label="Tocar no ritmo"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M20 38v44c0 18 36 32 80 32s80-14 80-32V38z" fill="#e8553d"/><path d="M20 60l27 42 26-32 27 42 27-42 26 32 27-42" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linejoin="round"/><ellipse cx="100" cy="38" rx="80" ry="28" fill="#fff6df" stroke="#3a2a00" stroke-width="5"/></svg></button>`);
+  const pads = root.querySelector('.kpads'), frog = root.querySelector('.kfrog'), body = frog.firstChild, drum = root.querySelector('.kdrum'), all = [...root.querySelectorAll('.kstars svg')];
+  const mine = game, WIN = 190;
+  let lvl = 0, stars = 0, miss = 0, beat = 720, pat = '', plan = [], notes = [], rests = [], extra = 0, first = true, t0 = 0, mode = 'gap', seen = 0;
+  const tick = (vol = .22) => { if (!K.hasMic()) K.play(43, now(), vol, .12); };
+  // Som curto, para o microfone já estar ouvindo de novo quando chegar a vez da criança
+  const demo = () => { K.play(K.open()[0], now(), .9, .16); K.mute(260); };
+  const slot = (n, h) => pads.children[n]?.querySelectorAll('i')[h];
+  const start = (fresh, at) => {
+    if (fresh) pat = lvl ? pick(BEATS[lvl].filter(p => p !== pat)) : 'xxxx';
+    pads.innerHTML = [...pat].map(c => `<span>${PADS[c]}${c === '-' ? '' : c === 'd' ? '<i></i><i></i>' : '<i></i>'}</span>`).join('');
+    const wait = first ? 4 : 0, b = beat; t0 = at; notes = []; rests = []; extra = 0; plan = [];
+    const add = (n, f) => plan.push([t0 + n * b, f]);
+    add(-.5, () => mode = 'demo');
+    if (first) add(4, () => { mode = 'gap'; say('vez'); first = false; });
+    const turn = 4 + wait;
+    add(turn - .5, () => { mode = 'turn'; pads.querySelectorAll('i').forEach(i => i.className = ''); });
+    [...pat].forEach((c, n) => {
+      add(n, () => tick()); add(turn + n, () => tick());
+      if (c === '-') { rests.push(t0 + (turn + n) * b); return; }
+      (c === 'd' ? [0, .5] : [0]).forEach((o, h) => { add(n + o, () => { demo(); slot(n, h).className = 'now'; }); notes.push({ t: t0 + (turn + n + o) * b, n, h, ok: false }); });
+    });
+    add(turn + 3.95, judge); plan.sort((a, b) => a[0] - b[0]);
+  };
+  const judge = () => {
+    mode = 'gap'; const ok = notes.filter(n => n.ok).length, need = notes.length > 2 ? notes.length - 1 : notes.length;
+    const end = performance.now() + beat * .05, again = end + Math.max(2400, beat * 4);
+    if (ok >= need && extra < 2) {
+      miss = 0; all[stars++].classList.add('on'); beat = Math.max(580, beat * .96);
+      if (stars < 5) { say(pick(['isso', 'lindo', 'bem'])); start(true, again); return; }
+      party(); say('lindo'); plan = [[end + 5000, () => { stars = 0; all.forEach(e => e.classList.remove('on')); set(Math.min(2, lvl + 1)); }]]; return;
+    }
+    beat = Math.min(900, beat * 1.08); say('denovo'); start(++miss > 2 && !(miss = 0), again);
+  };
+  const tap = (at, real) => {
+    flash(drum); if (!real) K.play(K.open()[0], now(), .9, .5);
+    if (mode !== 'turn') return;
+    const near = notes.filter(n => !n.ok).sort((a, b) => Math.abs(a.t - at) - Math.abs(b.t - at))[0];
+    if (near && Math.abs(near.t - at) < Math.min(WIN, pat.includes('d') ? beat * .25 : WIN)) { near.ok = true; slot(near.n, near.h).className = 'ok'; return; }
+    if (rests.some(r => Math.abs(r - at) < WIN)) extra += 2; else extra++;
+  };
+  // O sapo voa durante o tempo inteiro e pousa exatamente na batida
+  const move = t => {
+    const p = (t - t0) / beat, turn = notes.length ? Math.round((notes[0].t - t0) / beat) - [...pat].findIndex(c => c !== '-') : 4;
+    const inside = p > -1 && p < 4 ? p : p > turn - 1 && p < turn + 4 ? p - turn : null, w = pads.clientWidth / 4;
+    if (inside === null || p >= 4 && turn > 4 && p < turn - 1) { frog.style.transform = `translate(${w * -.02}px,0)`; body.style.transform = ''; return; }
+    const n = Math.floor(inside), f = inside - n, from = Math.max(0, n), to = n < 3 ? n + 1 : turn === 4 && p < 4 ? 0 : 3, dbl = pat[n] === 'd';
+    const go = dbl ? Math.max(0, f * 2 - 1) : f < .25 ? 0 : (f - .25) / .75, up = dbl ? Math.sin(Math.PI * (f * 2 % 1)) * (f < .5 ? .5 : 1) : Math.sin(Math.PI * go);
+    const land = f < .16 || dbl && f > .5 && f < .6;
+    frog.style.transform = `translate(${(from + (to - from) * go) * w}px,${-up * Math.min(70, w * .8)}px)`; body.style.transform = land ? 'scale(1.12,.86)' : '';
+    const z = pat[n] === '-' && f < .5; if (frog.z !== z) { frog.z = z; body.innerHTML = pet(0, z); }
+  };
+  const frame = () => {
+    if (game !== mine) return; requestAnimationFrame(frame);
+    const t = performance.now(); if (seen && t - seen > 700) { start(false, t + 1500); } seen = t;
+    while (plan.length && t >= plan[0][0]) plan.shift()[1]();
+    if (t0) move(t);
+  };
+  const set = (l, delay = 1700) => { lvl = l; miss = 0; beat = [720, 720, 780][l]; root.querySelectorAll('.klv button').forEach((b, i) => b.classList.toggle('on', i === l)); say('junto'); start(true, performance.now() + delay); };
+  root.querySelector('.klv').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { stars = 0; all.forEach(e => e.classList.remove('on')); set(+b.dataset.l); } };
+  drum.onpointerdown = e => { e.preventDefault(); tap(performance.now()); }; drum.onclick = e => e.detail === 0 && tap(performance.now());
+  K.beat(at => tap(at - 50, true)); set(0, 2000); frame();
+}
+
 /* ---------- Início e guia do adulto ---------- */
 const mini = `<path d="M20 20v70M35 20v70M50 20v70M65 20v70" stroke="#fff" stroke-width="3"/>`;
 const bubble = t => `<path d="M66 6h40a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H82L70 60V48h-4a10 10 0 0 1-10-10V16A10 10 0 0 1 66 6z" fill="#fff" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/><text x="86" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="${ink}">${t}</text>`;
@@ -234,6 +304,7 @@ const GAMES = [
   [cade, 'Toca o bicho', '3 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true">${at(1, 6, 18, .72)}<circle cx="78" cy="44" r="24" fill="none" stroke="${ink}" stroke-width="7"/><path d="M95 62l16 20" stroke="${ink}" stroke-width="10" stroke-linecap="round"/></svg>`],
   [musica, 'Música dos bichos', '4 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true">${at(0, 2, 44, .36)}${at(2, 42, 30, .36)}${at(0, 82, 16, .36)}<path d="M20 92Q60 88 104 62" fill="none" stroke="${ink}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/></svg>`],
   [dedinho, 'Um dedinho só', '5 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="18" y="4" width="84" height="96" rx="6" fill="#8a4a24"/>${PETS.map((p, i) => `<path d="M${30 + i * 20} 4v96" stroke="${p[1]}" stroke-width="4"/>`).join('')}<g transform="translate(68 40) scale(.44)"><circle cx="50" cy="50" r="50" fill="#fff"/>${SIGN.sun}</g></svg>`],
+  [ritmo, 'Pula, sapo!', '3 anos ou mais', `<svg viewBox="0 0 220 100" aria-hidden="true">${[0, 1, 2].map(i => `<g transform="translate(${22 + i * 62} 56) scale(.48)">${LEAF}</g>`).join('')}${at(0, 60, 0, .5)}<path d="M46 46Q58 12 70 14M104 16q26 4 38 32" fill="none" stroke="${ink}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/></svg>`],
   [nomes, 'O nome da nota', '4 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true">${at(0, 2, 26, .7)}${bubble('Sol')}</svg>`],
   [quem, 'Quem cantou?', '5 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true">${at(3, 0, 34, .55)}${at(1, 64, 34, .55)}<path d="M54 40V12l16-4v24" fill="none" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><ellipse cx="49" cy="41" rx="7" ry="5.500" fill="${ink}"/><ellipse cx="65" cy="33" rx="7" ry="5.500" fill="${ink}"/></svg>`],
   [notas, 'A nota do bicho', '5 anos ou mais', `<svg viewBox="0 0 120 100" aria-hidden="true">${at(1, 2, 26, .7)}${bubble('?')}</svg>`],
@@ -244,7 +315,7 @@ const dot = c => `<span class="kdot" style="background:${c}"></span>`;
 function hub() {
   clear(); root.style.background = '#ffd23f';
   root.innerHTML = `<div class="khead"><h1 style="font-size:28px">Crianças</h1>${EAR}<button class="kout">Segure para sair</button></div>
-  <div class="ktiles">${tiles(0, 5)}</div><h2 class="kh">As notas dos bichos</h2><div class="ktiles kmore">${tiles(5, 9)}</div>
+  <div class="ktiles">${tiles(0, 6)}</div><h2 class="kh">As notas dos bichos</h2><div class="ktiles kmore">${tiles(6, 10)}</div>
   <details class="kadult"><summary>Para o adulto</summary>
    <p>Aqui a criança não precisa ler: os bichos são as cordas e a voz diz o que fazer. Não existe resposta errada, e ela pode tocar na tela ou no ukulele.</p>
    <button class="main" id="kmic"></button><p id="kmsg" style="font-size:15px;margin-top:6px"></p>
@@ -257,6 +328,7 @@ function hub() {
    <h3>De 2 a 3 anos: explorar</h3><p>Deixe tocar as cordas soltas de qualquer jeito, com o polegar ou a mão toda. Segure o ukulele no colo junto com ela. Você aperta os acordes, ela bate nas cordas, e já estão tocando em dupla.</p>
    <h3>Com 4 anos: cor e corda</h3><p>Ela já pode procurar uma corda de cada vez e repetir uma sequência curta. Manter o tempo ainda é difícil, então não corrija o ritmo.</p>
    <h3>De 5 a 6 anos: um dedo</h3><p>Comece pelo sol, que é o acorde de Dó. Trocar de sol para lua com calma já é uma conquista. Quando ela fizer isso sozinha, as lições básicas são o próximo passo, com você lendo junto.</p>
+   <h3>Ritmo: “Pula, sapo!”</h3><p>Primeiro o sapo mostra, depois é a vez dela: ela toca quando o sapo pousa na folha. Vale o tambor da tela ou qualquer corda do ukulele. Na lua o sapo dorme, e ela espera sem tocar. Duas folhinhas são dois toques rápidos.</p><p>Os três botões no alto escolhem o nível: só a batida, batida com silêncio e batida com toques rápidos. O jogo fica mais lento quando ela se atrapalha. Bater palmas ou marchar junto ajuda muito.</p>
    <h3>As notas dos bichos</h3><p>Aqui cada bicho canta sempre a mesma nota: o sapo canta Sol, o elefante Dó, o gato Mi e o passarinho Lá. Siga esta ordem: primeiro o nome da nota, depois adivinhar pelo som, depois achar a nota do bicho e, por fim, repetir de memória.</p><p>Em “Quem cantou?”, ela pode tocar vários bichos para comparar. Comparar é o treino. O sapo e o passarinho têm sons bem parecidos, então só aparecem juntos na última rodada. Longe do app, vocês podem brincar assim: você toca uma corda, ela diz o bicho e depois a nota.</p><p>Se ela confundir a nota Sol com o desenho do sol de “Um dedinho só”, lembre que a nota Sol é a do sapo.</p>
    <h3>Cuidado</h3><p>As cordas e tarraxas pequenas pedem um adulto por perto, e a ponta do dedo pode doer no começo.</p></details>`;
   root.scrollTop = 0;

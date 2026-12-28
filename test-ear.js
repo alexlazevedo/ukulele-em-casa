@@ -18,3 +18,10 @@ for (const [n, c] of Object.entries(cases)) { let a = [0, 0], b = [0, 0], tot = 
 const quiet = Float32Array.from({ length: sr * 10 }, () => (rnd() - .5) * .02); console.log('só ruído, 10 s:', run(quiet).length, 'falsos');
 for (const f of process.argv.slice(2)) { const d = fs.readFileSync(f), x = new Float32Array(d.buffer, d.byteOffset, d.length >> 2); console.log('fala,', (x.length / sr).toFixed(0), 's:', run(x).length, 'falsos, antes', old(x).length); }
 if (bad) { console.log(bad, 'casos abaixo do mínimo'); process.exitCode = 1; }
+// Jogo de ritmo: conta os toques e o atraso, com a corda anterior ainda soando
+function beats(x, sens = 3) { const ear = new T.BeatEar(), h = []; ear.sens = sens; for (let e = 4096; e < x.length; e += 800) if (ear.step(x.subarray(e - 4096, e), e / sr * 1000)) h.push(e / sr); return h; }
+for (const [n, c] of Object.entries({ ...cases, 'toques duplos': { amp: .08, noise: .002, gap: .36 } })) {
+  let ok = 0, tot = 0, more = 0, late = 0; for (let r = 0; r < 3; r++) { const [x, ev] = clip(c), h = beats(x); let k = 0; for (const [, t] of ev) { const d = h.find(v => v >= t - .01 && v < t + .12); if (d) { k++; late = Math.max(late, d - t); } } ok += k; tot += ev.length; more += h.length - k; }
+  console.log(`ritmo, ${n}: ${ok}/${tot} certos, ${more} a mais, atraso até ${Math.round(late * 1000)} ms`); if (n !== 'muito fraco' && (ok < tot * .85 || more > tot * .1)) process.exitCode = 1;
+}
+console.log('ritmo, só ruído, 10 s:', beats(quiet).length, 'falsos');

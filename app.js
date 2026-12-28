@@ -99,7 +99,7 @@ function reading(f, now) {
   }
 }
 // Modo criança: avisa qual corda foi tocada, uma vez por toque
-let ear = null, SE = null, spec = null;
+let ear = null, SE = null, spec = null, onBeat = null; const BE = new BeatEar();
 function listen(now) {
   const n = mic.an2.frequencyBinCount; if (!spec || spec.length !== n) spec = new Float32Array(n);
   mic.an2.getFloatFrequencyData(spec); for (let i = 0; i < n; i++) spec[i] = 10 ** (spec[i] / 20);
@@ -109,7 +109,13 @@ function listen(now) {
 function loop() {
   if (!mic) return;
   requestAnimationFrame(loop);
-  const now = performance.now(); if (now - lastSay < 40) return; lastSay = now;
+  const now = performance.now();
+  if (onBeat) {
+    if (now <= deaf) return;
+    mic.an.getFloatTimeDomainData(mic.buf); let e = 0; for (const v of mic.buf) e += v * v; mic.level = Math.sqrt(e / mic.buf.length);
+    BE.sens = S.sens || 3; if (BE.step(mic.buf, now)) onBeat(now); return;
+  }
+  if (now - lastSay < 40) return; lastSay = now;
   if (now > deaf) {
     mic.an.getFloatTimeDomainData(mic.buf);
     if (ear) { let e = 0; for (const v of mic.buf) e += v * v; mic.level = Math.sqrt(e / mic.buf.length); return listen(now); }
@@ -460,7 +466,7 @@ function route() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-window.Uke = { audio, play, strum, stop, open, micOn, micOff, CH, S, hasMic: () => !!mic, save, out: () => out, listen: f => { ear = f; SE = null; }, mute: ms => { deaf = Math.max(deaf, performance.now() + ms); SE?.reset(); }, level: () => mic && performance.now() > deaf ? mic.level : -1 };
+window.Uke = { audio, play, strum, stop, open, micOn, micOff, CH, S, hasMic: () => !!mic, save, out: () => out, listen: f => { ear = f; SE = null; onBeat = null; }, beat: f => { onBeat = f; BE.reset(); }, mute: ms => { deaf = Math.max(deaf, performance.now() + ms); SE?.reset(); BE.reset(); }, level: () => mic && performance.now() > deaf ? mic.level : -1 };
 reset(); grid(); route();
 
 // Fora do Claude, o site pode ser instalado e funciona sem internet.

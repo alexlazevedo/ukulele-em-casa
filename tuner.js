@@ -86,5 +86,19 @@ class StringEar {
     return out.filter(o => o[1] > m * .22).map(o => (this.last[o[0]] = now, o[0]));
   }
 }
-if (typeof module !== 'undefined') Tuner.StringEar = StringEar;
+// Jogo de ritmo: só interessa quando a corda foi tocada, não qual. Reage ao ataque em uns 20 ms.
+class BeatEar {
+  constructor() { this.hist = []; this.last = -1e9; this.sens = 3; }
+  reset() { this.hist = []; }
+  // buf: som recente; now em ms, chamado a cada quadro.
+  step(buf, now) {
+    // média de 16 em 16 tira o chiado; o passo entre médias tira o ronco grave
+    let e = 0, prev = 0; const n = buf.length; for (let i = n - 1024; i < n; i += 16) { let m = 0; for (let j = 0; j < 16; j++) m += buf[i + j]; m /= 16; if (i > n - 1024) e += (m - prev) ** 2; prev = m; }
+    e = Math.sqrt(e / 63); const h = this.hist, ref = h.length < 3 ? Infinity : Math.min(...h.map(x => x[1])), k = 1.2 ** (3 - this.sens);
+    h.push([now, e]); while (now - h[0][0] > 110) h.shift();
+    if (e < ref * 1.7 * k || e < 1.5e-4 * k || now - this.last < 170) return false;
+    this.last = now; return true;
+  }
+}
+if (typeof module !== 'undefined') Tuner.StringEar = StringEar, Tuner.BeatEar = BeatEar;
 if (typeof module !== 'undefined') module.exports = Tuner;
