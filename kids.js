@@ -82,7 +82,7 @@ function cade() {
     if (i !== goal || wait) return; wait = true; root.querySelectorAll('.glow').forEach(e => e.classList.remove('glow'));
     root.querySelectorAll('.kstars svg')[n++].classList.add('on'); flash(document.getElementById('who'));
     if (n === 5) { later(() => { party(); say('todos'); }, 900); later(() => { n = 0; root.querySelectorAll('.kstars svg').forEach(e => e.classList.remove('on')); ask(); }, 4600); }
-    else { later(() => say(pick(['isso', 'achou', 'lindo', 'bem'])), 200); later(ask, 1500); }
+    else { later(() => say(pick(['isso', 'achou', 'lindo', 'bem'])), 200); later(ask, 1900); }
   });
   ask();
 }
@@ -92,10 +92,10 @@ function danca() {
   const draw = () => who.innerHTML = pet(who1, !awake);
   g.querySelector('.kfull').onpointerdown = () => { if (awake) K.strum(K.CH.Am7, now(), false, 1); };
   const beat = n => {
-    if (n === 0) { awake = false; who.className = 'kstage kdance'; root.style.background = '#3d4a8f'; draw(); say('dormiu'); later(() => { awake = true; who1 = pick([0, 1, 2, 3].filter(i => i !== who1)); root.style.background = pick(['#ffc2d6', '#bfe9ff', '#c9f2c0', '#ffe48a']); draw(); say('acordou'); later(() => beat(pick([8, 12, 16])), 1700); }, pick([3000, 4000, 5000])); return; }
+    if (n === 0) { awake = false; who.className = 'kstage kdance'; root.style.background = '#3d4a8f'; draw(); say('dormiu'); later(() => { awake = true; who1 = pick([0, 1, 2, 3].filter(i => i !== who1)); root.style.background = pick(['#ffc2d6', '#bfe9ff', '#c9f2c0', '#ffe48a']); draw(); say('acordou'); later(() => beat(pick([8, 12, 16])), 1900); }, pick([3000, 4000, 5000])); return; }
     K.strum(K.CH[n > 8 ? 'C' : 'Am'], now(), false, .5, .8); who.className = 'kstage kdance ' + (n % 2 ? 'a' : 'b'); later(() => beat(n - 1), 560);
   };
-  draw(); say('danca'); later(() => beat(12), 3100);
+  draw(); say('danca'); later(() => beat(12), 3700);
 }
 // Musiquinhas só com cordas soltas (0 sapo, 1 elefante, 2 gato, 3 passarinho)
 const TUNES = { sun: [0, 2, 0, 2, 0, 0, 2], moon: [0, 0, 3, 3, 0, 0, 2], star: [1, 2, 0, 2, 1, 2, 1] };
@@ -128,7 +128,7 @@ function dedinho() {
   const hit = () => { flash(neck); K.strum(K.CH[ONE[cur][0]], now(), false, 1.6); };
   neck.onpointerdown = hit; neck.onclick = e => e.detail === 0 && hit();
   const go = (n, r) => { if (r !== run) return; if (n === 24) { party(); say('bem'); return; } if (n % 4 === 0) set(n % 8 ? 'moon' : 'sun'); hit(); later(() => go(n + 1, r), n % 4 === 3 ? 1500 : 900); };
-  g.querySelector('.kpick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; run++; if (b.dataset.k === 'play') { say('junto'); const r = run; later(() => go(0, r), 1900); } else { set(b.dataset.k); say(ONE[cur][3]); later(hit, 2200); } };
+  g.querySelector('.kpick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; run++; if (b.dataset.k === 'play') { say('junto'); const r = run; later(() => go(0, r), 1900); } else { set(b.dataset.k); say(ONE[cur][3]); later(hit, 2700); } };
   set('sun'); say('sol');
 }
 
@@ -140,8 +140,8 @@ function stars(next, last) {
   let n = 0; const all = [...root.querySelectorAll('.kstars svg')];
   return () => {
     all[n++].classList.add('on');
-    if (n < 5) return later(next, 2300);
-    later(() => { party(); say(last); }, 1900); later(() => { n = 0; all.forEach(e => e.classList.remove('on')); next(); }, 6000);
+    if (n < 5) return later(next, 2700);
+    later(() => { party(); say(last); }, 2500); later(() => { n = 0; all.forEach(e => e.classList.remove('on')); next(); }, 6600);
   };
 }
 const name = i => `<b class="knote">${NOTES[i]}</b>`;

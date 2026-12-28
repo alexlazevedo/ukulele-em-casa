@@ -1,6 +1,6 @@
 # Falas do modo criança
 
-Geradas com a voz `pf_dora` do modelo aberto [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+Geradas com o Gemini Flash TTS, no Google AI Studio, e cortadas frase a frase.
 
 - `a0`: O sapo canta Sol!
 - `a1`: O elefante canta Dó!
