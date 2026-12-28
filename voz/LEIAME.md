@@ -2,11 +2,20 @@
 
 Geradas com a voz `pf_dora` do modelo aberto [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 
+- `a0`: O sapo canta Sol!
+- `a1`: O elefante canta Dó!
+- `a2`: O gato canta Mi!
+- `a3`: O passarinho canta Lá!
 - `achou`: Você achou!
 - `acordou`: Acordou! Vamos tocar!
 - `bem`: Muito bem!
 - `bichos`: Vamos tocar nos bichos!
+- `d0`: Qual é a nota do sapo?
+- `d1`: Qual é a nota do elefante?
+- `d2`: Qual é a nota do gato?
+- `d3`: Qual é a nota do passarinho?
 - `danca`: Toca e dança! Quando ele dormir, a gente para.
+- `denovo`: Escuta de novo!
 - `dormiu`: Ele dormiu. Silêncio.
 - `escolhe`: Qual música você quer tocar?
 - `escuta`: Agora escuta a sua música!
@@ -16,9 +25,21 @@ Geradas com a voz `pf_dora` do modelo aberto [Kokoro 82M](https://huggingface.co
 - `junto`: Vamos tocar juntos!
 - `lindo`: Que lindo!
 - `lua`: Aperta na lua e toca todas!
+- `n0`: Sol!
+- `n1`: Dó!
+- `n2`: Mi!
+- `n3`: Lá!
+- `notas`: Muito bem! Você já sabe as notas!
+- `p0`: Cadê a nota Sol? Toca nela!
+- `p1`: Cadê a nota Dó? Toca nela!
+- `p2`: Cadê a nota Mi? Toca nela!
+- `p3`: Cadê a nota Lá? Toca nela!
 - `q0`: Cadê o sapo? Toca nele!
 - `q1`: Cadê o elefante? Toca nele!
 - `q2`: Cadê o gato? Toca nele!
 - `q3`: Cadê o passarinho? Toca nele!
+- `quem`: Escuta! Que bicho cantou?
+- `repete`: Escuta os bichos e repete!
 - `sol`: Aperta no sol e toca todas!
 - `todos`: Muito bem! Você achou todos!
+- `vez`: Agora é a sua vez!
