@@ -1,6 +1,6 @@
 {
 const $ = id => document.getElementById(id), NS = 'ukulele.v1';
-let S = { done: {}, songs: {}, lyr: {}, vid: {}, tuning: 'gcea', a4: 440, left: false, rec: {} };
+let S = { done: {}, songs: {}, lyr: {}, vid: {}, tuning: 'gcea', a4: 440, left: false, rec: {}, tabs: [] };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(NS) || '{}') }; } catch {}
 if (!TUNINGS[S.tuning]) S.tuning = 'gcea';
 const save = () => { try { localStorage.setItem(NS, JSON.stringify(S)); } catch {} };
@@ -214,6 +214,11 @@ function stop() {
 // Eventos do exercício em tempos: [tempo, duração, função de som, seletor visual]
 function events(x) {
   if (x.type === 'song') return songEvents(x);
+  if (x.type === 'tab') {
+    let t = 0; const ev = []; let n = x.from;
+    for (const r of x.rows) { for (const k of r.notes) ev.push([t + k.t, k.d, (at, sec) => k.st.forEach(([s, f], i) => play(open()[4 - s] + f, at + i * .012, (k.st.length > 1 ? .36 : .55) * (k.tec ? .75 : 1), Math.max(k.d * sec, .2))), [`[data-n="${n++}"]`]]); t += r.len; }
+    return { ev, len: t };
+  }
   const ev = []; let len;
   if (x.type === 'mel') {
     let t = 0; x.notes.split(' ').forEach((n, k) => { const [s, f, d] = n.split(':').map(Number); ev.push([t, d, (at, sec) => play(open()[4 - s] + f, at, .55, d * sec), [`[data-n="${k}"]`]]); t += d; }); len = t;
@@ -316,6 +321,10 @@ const exHTML = x => {
     return (x.t ? `<h3>${x.t}</h3>` : '') + (x.full ? `<div class="mini">${names.map(c => `<div data-c="${c}"><b>${c}</b>${diagram(CH[c], false)}</div>`).join('')}</div>` : '') +
       `<div class="lyr">${Object.values(by).map(verse).join('')}</div>` + (!x.full && x.tk[0].midi != null ? songTab(x.tk) : '');
   }
+  if (x.type === 'tab') {
+    let n = x.from; const key = `<div class="k">${[3, 2, 1, 0].map(i => `<span>${PC[open()[i] % 12]}</span>`).join('')}</div>`;
+    return (x.t ? `<h3>${x.t}</h3>` : '') + x.rows.map(r => `<div class="ln"><div class="tab" role="img" aria-label="Tablatura">${key}${r.notes.map(k => `<div data-n="${n++}" style="width:${(k.st.some(q => q[1] > 9) ? 26 : 18) + Math.min(k.d, 2) * 18}px">${[1, 2, 3, 4].map(s => { const q = k.st.find(q => q[0] === s); return `<span>${q ? `<b>${k.tec && k.tec !== '/' && k.tec !== '\\' ? `<sup>${k.tec}</sup>` : k.tec}${q[1]}</b>` : ''}</span>`; }).join('')}</div>`).join('')}</div></div>`).join('');
+  }
   let h = `<h3>${x.t}</h3>`;
   if (x.type === 'mel') {
     h += `<div class="tab" role="img" aria-label="Tablatura"><div class="k">${[3, 2, 1, 0].map(i => `<span>${PC[open()[i] % 12]}</span>`).join('')}</div>` + x.notes.split(' ').map((n, k) => { const [s, f, d] = n.split(':'); return `<div data-n="${k}" style="width:${16 + d * 18}px">${[1, 2, 3, 4].map(r => `<span>${r == s ? `<b>${f}</b>` : ''}</span>`).join('')}</div>`; }).join('') + '</div>';
@@ -354,9 +363,42 @@ function lesson(id) {
 let mlv = 'b';
 const ALL = [...SONGS, ...HITS], used = s => [...new Set(s.lines ? parseSong(s).chords.map(c => c[1]) : s.sec.flatMap(x => x[1].split(' ')))];
 function songs() {
+  tabCards();
   const card = s => `<a href="#musica-${s.id}" class="${S.songs[s.id] ? 'done' : ''}"><i>${S.songs[s.id] ? '✓' : '♪'}</i><div><h3>${s.t}</h3><span>${s.by}</span><span>${used(s).join(', ')}</span></div></a>`;
   const put = (id, l) => { $(id).innerHTML = l.map(card).join(''); $(id).previousElementSibling.hidden = !l.length; };
   put('mfree', SONGS.filter(s => s.lv === mlv)); for (const [id, br] of [['mbr', 1], ['mhits', 0]]) put(id, HITS.filter(s => s.lv === mlv && !!s.br === !!br));
+}
+// Tablaturas coladas pela pessoa: ficam só neste aparelho, em S.tabs
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const TAB_EX = 'A|--------------------\nE|-0---0---1---3-----\nC|--------------------\nG|--------------------\n\nA|--------------------\nE|-3---1---0---------\nC|-------------2-----\nG|--------------------';
+function tabCards() {
+  $('mtabs').innerHTML = S.tabs.map(t => `<a href="#tab-${t.id}"><i>♪</i><div><h3>${esc(t.t)}</h3><span>Só neste aparelho</span></div></a>`).join('') + '<a href="#tab-nova"><i>+</i><div><h3>Nova tablatura</h3><span>Cole uma tab e toque junto</span></div></a>';
+}
+function tabPage(id) {
+  const neu = id === 'nova', t = neu ? { id: Date.now().toString(36), t: '', txt: '', bpm: 80 } : S.tabs.find(t => t.id === id); if (!t) return false;
+  const v = $('v-musica'), back = '<p><a href="#musicas" class="lk">← Todas as músicas</a></p>';
+  const edit = () => {
+    stop(); v.innerHTML = `${back}<h1>${neu ? 'Nova tablatura' : 'Editar a tablatura'}</h1><p class="soft" style="margin:6px 0 14px">Cada bloco tem quatro linhas, uma por corda, com A em cima. O número é o traste, e o espaço entre os números marca o tempo. Fica guardada só neste aparelho.</p><label for="tname">Nome da música</label><input id="tname" type="text" maxlength="60" autocomplete="off" style="margin:6px 0 14px"><label for="ttxt">Tablatura</label><textarea id="ttxt" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" style="font-family:ui-monospace,Menlo,monospace;margin-top:6px" placeholder="A|-----0-2-&#10;E|-0-3-----&#10;C|---------&#10;G|---------"></textarea><p id="terr" class="soft" role="alert" style="margin:8px 0"></p><div class="row"><button class="main ts">Salvar e tocar</button><button class="tx">Ver um exemplo</button>${neu ? '' : '<button class="tc">Cancelar</button>'}</div>`;
+    const N = $('tname'), X = $('ttxt'); N.value = t.t; X.value = t.txt;
+    v.querySelector('.tx').onclick = () => { if (!X.value.trim()) { $('terr').textContent = ''; X.value = TAB_EX; N.value ||= 'Ode à alegria, começo'; } else $('terr').textContent = 'O exemplo só entra com o campo vazio, para não apagar a sua tablatura.'; };
+    if (!neu) v.querySelector('.tc').onclick = view;
+    v.querySelector('.ts').onclick = () => {
+      const r = parseTab(X.value); if (!r.rows.length || r.bad) { $('terr').textContent = r.rows.length ? 'Um dos blocos não tem as quatro linhas, ou os nomes das cordas não são A, E, C e G. Confira e salve de novo.' : 'Não achei uma tablatura aí. Cole blocos de quatro linhas, com traços e números.'; return; }
+      t.t = N.value.trim() || 'Minha tablatura'; t.txt = X.value; if (neu && !S.tabs.includes(t)) S.tabs.push(t); save();
+      if (neu) location.hash = 'tab-' + t.id; else view();
+    };
+  };
+  const view = () => {
+    const { rows } = parseTab(t.txt), off = b => { b.querySelector('.met').checked = false; const r = b.querySelector('input[type=range]'), f = r.oninput; r.oninput = e => { f(e); t.bpm = +r.value; }; r.onchange = save; return b; };
+    const box = (o, l, full, from = 0) => off(exBox({ type: 'tab', t: l, rows: o, full, beats: 4, bpm: t.bpm, from }));
+    const steps = [['Por partes', b => { b.innerHTML = '<p>Cada parte se repete até você parar. Quando sair fácil, passe para a próxima.</p>'; rows.forEach((r, i) => b.append(box([r], `Parte ${i + 1}`))); }], ['Música inteira', b => b.append(box(rows, '', true))]];
+    v.innerHTML = `${back}<h1>${esc(t.t)}</h1><p class="soft" style="margin-top:4px">Tablatura guardada só neste aparelho</p><p style="margin-top:10px">O ritmo sai do espaço entre os números, então é aproximado. Um p ou h ao lado do número quer dizer que só a mão esquerda faz a nota.</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="te">Editar</button><button class="td">Apagar</button></div>`;
+    const go = i => { stop(); row = null; const b = document.createElement('div'); b.id = 'sbody'; steps[i][1](b); $('sbody').replaceWith(b); [...$('sst').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); };
+    $('sst').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); }; go(0);
+    v.querySelector('.te').onclick = edit;
+    const d = v.querySelector('.td'); d.onclick = () => { if (d.dataset.ok) { S.tabs = S.tabs.filter(x => x !== t); save(); location.hash = 'musicas'; } else { d.dataset.ok = 1; d.textContent = 'Apagar mesmo?'; setTimeout(() => { delete d.dataset.ok; d.textContent = 'Apagar'; }, 4000); } };
+  };
+  neu ? edit() : view(); return true;
 }
 segs($('mlv'), () => mlv, k => { mlv = k; songs(); });
 // Janelinha com o player oficial do YouTube, que continua aberta ao mudar de etapa.
@@ -459,6 +501,7 @@ function route() {
   if (h === was) return; stop(); closeVideo(); if (W) endSwap(false);
   if (h.startsWith('licao-')) v = lesson(h.slice(6)) ? 'licao' : 'licoes';
   if (h.startsWith('musica-')) v = song(h.slice(7)) ? 'musica' : 'musicas';
+  if (h.startsWith('tab-')) v = tabPage(h.slice(4)) ? 'musica' : 'musicas';
   if (!$('v-' + v)) v = 'afinador';
   was = h; if (v !== 'afinador' && v !== 'criancas') micOff(); window.Kids?.show(v === 'criancas'); if (v === 'licoes') { lessons(); recT(); } if (v === 'musicas') songs();
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;

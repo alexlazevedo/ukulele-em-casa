@@ -19,7 +19,7 @@ button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:9px 18
 button.main{background:var(--sun);color:#2b2200}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-select,input[type=search]{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--deep);padding:8px 12px;font-size:16px;width:100%}
+select,input[type=search],#tname{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--deep);padding:8px 12px;font-size:16px;width:100%}
 input[type=range]{width:100%;height:44px;accent-color:var(--sun)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun);flex:none}
 label{font-weight:700}
@@ -95,7 +95,7 @@ nav a[aria-current]{background:var(--panel);color:var(--sun)}
 .tab div{display:grid;grid-template-rows:repeat(4,24px);flex:0 0 auto;border-radius:8px}
 .tab span{display:grid;place-items:center;height:24px;background:linear-gradient(#7b9a9d,#7b9a9d) center/100% 1.5px no-repeat;font:600 17px/1 var(--head)}
 .tab span b{background:var(--paper);padding:0 3px;font-weight:600}
-.tab .k{width:22px;color:#4c6f73}.tab .k span{background:none}.tab .now{background:var(--sun)}.tab .now b{background:var(--sun)}
+.tab sup{font-size:11px;line-height:0;margin-right:1px}.tab .k{width:22px;color:#4c6f73}.tab .k span{background:none}.tab .now{background:var(--sun)}.tab .now b{background:var(--sun)}
 .ctl{display:grid;gap:8px}.ctl .bpm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}.ctl output{font:600 17px var(--head);min-width:78px}
 .chk{display:flex;gap:9px;align-items:center;min-height:44px}
 .gh{margin:24px 0 -4px}.lk{color:var(--sun);font-weight:700;display:inline-block;padding:10px 0}
@@ -197,6 +197,8 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(
 <section id="v-licao" hidden></section>
 <section id="v-musicas" hidden>
  <h1>Músicas</h1><p class="soft" style="margin-top:6px">Cada música se aprende em etapas: acordes, batida, por partes e inteira.</p>
+ <h2 class="gh">Minhas tablaturas</h2><div class="cards" id="mtabs"></div>
+ <h2 class="gh">Músicas do app</h2>
  <div class="seg" id="mlv" style="margin-top:16px"></div>
  <h2 class="gh">Com letra e som</h2><div class="cards" id="mfree"></div>
  <h2 class="gh">Sucessos brasileiros, só os acordes</h2><div class="cards" id="mbr"></div>

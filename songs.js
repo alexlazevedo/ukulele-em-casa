@@ -84,4 +84,36 @@ function parseSong(s) {
   }));
   return { tk, chords, len: t };
 }
-if (typeof module !== 'undefined') module.exports = { SONGS, HITS, parseSong };
+// Tablatura colada pela pessoa. O espaço entre os números vira o ritmo: 4 colunas são um tempo.
+// Devolve { rows: [{ notes: [{ t, d, st: [[corda, traste]], tec }], len }], bad } com cada bloco de 4 linhas numa entrada.
+function parseTab(txt) {
+  const rows = []; let group = [], bad = 0;
+  const flush = () => {
+    if (!group.length) return; const g = group; group = [];
+    if (g.length !== 4) { bad++; return; }
+    // Sem os nomes das cordas, a linha de cima é a corda 1 (A)
+    const names = g.map(l => l.n).join(''), at = names === 'GCEA' ? [4, 3, 2, 1] : [1, 2, 3, 4]; if (names && names !== 'GCEA' && names !== 'AECG') { bad++; return; }
+    const n = Math.max(...g.map(l => l.s.length)), L = g.map(l => l.s.padEnd(n, '-')), notes = []; let col = 0, skip = [0, 0, 0, 0];
+    for (let c = 0; c < n; c++) {
+      if (L.every(l => l[c] === '|')) continue; // barra de compasso não ocupa tempo
+      const st = []; let tec = '';
+      L.forEach((l, k) => {
+        if (skip[k]) { skip[k]--; return; }
+        const m = l.slice(c).match(/^(1\d|2[0-4]|\d)/); if (!m) return;
+        skip[k] = m[1].length - 1; st.push([at[k], +m[1]]); const p = l[c - 1]; if (/[hps/\\]/i.test(p || '')) tec = p.toLowerCase();
+      });
+      if (st.length) notes.push({ t: col / 4, st: st.sort((a, b) => b[0] - a[0]), tec });
+      col++;
+    }
+    if (!notes.length) return;
+    const lead = notes[0].t, len = Math.max(1, Math.ceil(col / 4 - lead)); // o traço do começo é só margem
+    notes.forEach((x, i) => { x.t -= lead; x.d = (notes[i + 1] ? notes[i + 1].t - lead : len) - x.t; });
+    rows.push({ notes, len });
+  };
+  for (const raw of txt.replace(/—/g, '--').replace(/[–−‐‑]/g, '-').split(/\r?\n/)) {
+    const m = raw.trim().match(/^([A-Ga-g]?)\s*[|:]?\s*([-0-9hpsbrxHPSX/\\~|().*]*)$/);
+    if (m && /-/.test(m[2]) && m[2].length > 1) { group.push({ n: m[1].toUpperCase(), s: m[2] }); if (group.length === 4) flush(); } else flush();
+  }
+  flush(); return { rows, bad };
+}
+if (typeof module !== 'undefined') module.exports = { SONGS, HITS, parseSong, parseTab };
