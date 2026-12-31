@@ -85,8 +85,10 @@ function parseSong(s) {
   return { tk, chords, len: t };
 }
 // Tablatura colada pela pessoa. O espaço entre os números vira o ritmo: 4 colunas são um tempo.
+// Com a linha "1 tempo = 6 espaços, 110 bpm" no texto, as pausas valem exatamente como escritas, inclusive no começo e no fim do bloco.
 // Devolve { rows: [{ notes: [{ t, d, st: [[corda, traste]], tec }], len }], bad } com cada bloco de 4 linhas numa entrada.
 function parseTab(txt) {
+  const hd = txt.match(/^\s*1\s+tempo\s*=\s*(\d+)(?:.*?(\d+)\s*bpm)?/im), exact = !!hd && +hd[1] > 0 && +hd[1] <= 48, per = exact ? +hd[1] : 4, bpm = exact && hd[2] ? Math.min(200, Math.max(40, +hd[2])) : 0;
   const rows = []; let group = [], bad = 0;
   const flush = () => {
     if (!group.length) return; const g = group; group = [];
@@ -102,11 +104,11 @@ function parseTab(txt) {
         const m = l.slice(c).match(/^(1\d|2[0-4]|\d)/); if (!m) return;
         skip[k] = m[1].length - 1; st.push([at[k], +m[1]]); const p = l[c - 1]; if (/[hps/\\]/i.test(p || '')) tec = p.toLowerCase();
       });
-      if (st.length) notes.push({ t: col / 4, st: st.sort((a, b) => b[0] - a[0]), tec });
+      if (st.length) notes.push({ t: col / per, st: st.sort((a, b) => b[0] - a[0]), tec });
       col++;
     }
     if (!notes.length) return;
-    const lead = notes[0].t, len = Math.max(1, Math.ceil(col / 4 - lead)); // o traço do começo é só margem
+    const lead = exact ? 0 : notes[0].t, len = exact ? col / per : Math.max(1, Math.ceil(col / 4 - lead)); // o traço do começo é só margem
     notes.forEach((x, i) => { x.t -= lead; x.d = (notes[i + 1] ? notes[i + 1].t - lead : len) - x.t; });
     rows.push({ notes, len });
   };
@@ -114,6 +116,6 @@ function parseTab(txt) {
     const m = raw.trim().match(/^([A-Ga-g]?)\s*[|:]?\s*([-0-9hpsbrxHPSX/\\~|().*]*)$/);
     if (m && /-/.test(m[2]) && m[2].length > 1) { group.push({ n: m[1].toUpperCase(), s: m[2] }); if (group.length === 4) flush(); } else flush();
   }
-  flush(); return { rows, bad };
+  flush(); return { rows, bad, exact, bpm };
 }
 if (typeof module !== 'undefined') module.exports = { SONGS, HITS, parseSong, parseTab };

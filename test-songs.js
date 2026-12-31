@@ -16,4 +16,7 @@ assert.deepEqual(tb.rows[0].notes.map(n => [n.t, n.st[0][1], n.d]), [[0, 0, 1], 
 assert.deepEqual(tb.rows[1].notes.map(n => [n.st, n.tec]), [[[[2, 3]], ''], [[[2, 1]], 'p'], [[[1, 12]], ''], [[[4, 2], [3, 0], [2, 0], [1, 0]], '']]);
 assert.deepEqual(parseTab(ode.replace(/--/g, '—')), tb); assert.deepEqual(parseTab(ode.replace(/[AECG]\|/g, '')).rows[0], tb.rows[0]);
 assert.equal(parseTab('uma letra qualquer\nsem tab').rows.length, 0); assert.equal(parseTab('A|-0-\nE|-0-\nC|-0-').bad, 1);
+// Ritmo exato: 6 espaços por tempo, com pausa no começo e no fim do bloco
+const ex = parseTab('1 tempo = 6 espaços, 110 bpm\nA|------------|------\nE|------0---1-|3-----\nC|------------|------\nG|------------|------');
+assert(ex.exact); assert.equal(ex.bpm, 110); assert.equal(ex.rows[0].len, 3); assert.deepEqual(ex.rows[0].notes.map(n => [n.t, +n.d.toFixed(3)]), [[1, .667], [10 / 6, .333], [2, 1]]); assert(!tb.exact);
 console.log('ok');

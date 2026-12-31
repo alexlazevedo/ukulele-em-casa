@@ -384,15 +384,15 @@ function tabPage(id) {
     if (!neu) v.querySelector('.tc').onclick = view;
     v.querySelector('.ts').onclick = () => {
       const r = parseTab(X.value); if (!r.rows.length || r.bad) { $('terr').textContent = r.rows.length ? 'Um dos blocos não tem as quatro linhas, ou os nomes das cordas não são A, E, C e G. Confira e salve de novo.' : 'Não achei uma tablatura aí. Cole blocos de quatro linhas, com traços e números.'; return; }
-      t.t = N.value.trim() || 'Minha tablatura'; t.txt = X.value; if (neu && !S.tabs.includes(t)) S.tabs.push(t); save();
+      t.t = N.value.trim() || 'Minha tablatura'; if (r.bpm && t.txt !== X.value) t.bpm = r.bpm; t.txt = X.value; if (neu && !S.tabs.includes(t)) S.tabs.push(t); save();
       if (neu) location.hash = 'tab-' + t.id; else view();
     };
   };
   const view = () => {
-    const { rows } = parseTab(t.txt), off = b => { b.querySelector('.met').checked = false; const r = b.querySelector('input[type=range]'), f = r.oninput; r.oninput = e => { f(e); t.bpm = +r.value; }; r.onchange = save; return b; };
+    const { rows, exact } = parseTab(t.txt), off = b => { b.querySelector('.met').checked = false; const r = b.querySelector('input[type=range]'), f = r.oninput; r.oninput = e => { f(e); t.bpm = +r.value; }; r.onchange = save; return b; };
     const box = (o, l, full, from = 0) => off(exBox({ type: 'tab', t: l, rows: o, full, beats: 4, bpm: t.bpm, from }));
     const steps = [['Por partes', b => { b.innerHTML = '<p>Cada parte se repete até você parar. Quando sair fácil, passe para a próxima.</p>'; rows.forEach((r, i) => b.append(box([r], `Parte ${i + 1}`))); }], ['Música inteira', b => b.append(box(rows, '', true))]];
-    v.innerHTML = `${back}<h1>${esc(t.t)}</h1><p class="soft" style="margin-top:4px">Tablatura guardada só neste aparelho</p><p style="margin-top:10px">O ritmo sai do espaço entre os números, então é aproximado. Um p ou h ao lado do número quer dizer que só a mão esquerda faz a nota.</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="te">Editar</button><button class="td">Apagar</button></div>`;
+    v.innerHTML = `${back}<h1>${esc(t.t)}</h1><p class="soft" style="margin-top:4px">Tablatura guardada só neste aparelho</p><p style="margin-top:10px">${exact ? 'O tempo de cada nota e as pausas seguem o texto da tablatura.' : 'O ritmo sai do espaço entre os números, então é aproximado.'} Um p ou h ao lado do número quer dizer que só a mão esquerda faz a nota.</p><div class="seg" id="sst" style="margin-top:16px">${steps.map((x, i) => `<button data-i="${i}">${x[0]}</button>`).join('')}</div><div id="sbody"></div><div class="row" style="margin-top:22px"><button class="te">Editar</button><button class="td">Apagar</button></div>`;
     const go = i => { stop(); row = null; const b = document.createElement('div'); b.id = 'sbody'; steps[i][1](b); $('sbody').replaceWith(b); [...$('sst').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); };
     $('sst').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); }; go(0);
     v.querySelector('.te').onclick = edit;
