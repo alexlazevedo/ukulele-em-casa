@@ -323,7 +323,7 @@ const exHTML = x => {
   }
   if (x.type === 'tab') {
     let n = x.from; const key = `<div class="k">${[3, 2, 1, 0].map(i => `<span>${PC[open()[i] % 12]}</span>`).join('')}</div>`;
-    return (x.t ? `<h3>${x.t}</h3>` : '') + x.rows.map(r => `<div class="ln"><div class="tab" role="img" aria-label="Tablatura">${key}${r.notes.map(k => `<div data-n="${n++}" style="width:${(k.st.some(q => q[1] > 9) ? 26 : 18) + Math.min(k.d, 2) * 18}px">${[1, 2, 3, 4].map(s => { const q = k.st.find(q => q[0] === s); return `<span>${q ? `<b>${k.tec && k.tec !== '/' && k.tec !== '\\' ? `<sup>${k.tec}</sup>` : k.tec}${q[1]}</b>` : ''}</span>`; }).join('')}</div>`).join('')}</div></div>`).join('');
+    return (x.t ? `<h3>${x.t}</h3>` : '') + x.rows.map(r => `<div class="ln"><div class="tab" role="img" aria-label="Tablatura">${key}${r.notes.map(k => `<div data-n="${n++}" style="width:${(k.st.some(q => q[1] > 9) ? 25 : 16) + Math.min(k.d, 2) * 14}px">${[1, 2, 3, 4].map(s => { const q = k.st.find(q => q[0] === s); return `<span>${q ? `<b>${k.tec && k.tec !== '/' && k.tec !== '\\' ? `<sup>${k.tec}</sup>` : k.tec}${q[1]}</b>` : ''}</span>`; }).join('')}</div>`).join('')}</div></div>`).join('');
   }
   let h = `<h3>${x.t}</h3>`;
   if (x.type === 'mel') {
