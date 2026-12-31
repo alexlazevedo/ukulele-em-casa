@@ -372,7 +372,7 @@ function songs() {
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const TAB_EX = 'A|--------------------\nE|-0---0---1---3-----\nC|--------------------\nG|--------------------\n\nA|--------------------\nE|-3---1---0---------\nC|-------------2-----\nG|--------------------';
 function tabCards() {
-  $('mtabs').innerHTML = S.tabs.map(t => `<a href="#tab-${t.id}"><i>♪</i><div><h3>${esc(t.t)}</h3><span>Só neste aparelho</span></div></a>`).join('') + '<a href="#tab-nova"><i>+</i><div><h3>Nova tablatura</h3><span>Cole uma tab e toque junto</span></div></a>';
+  $('mtabs').innerHTML = S.tabs.map(t => `<a href="#tab-${t.id}"><i>♪</i><div><h3>${esc(t.t)}</h3><span>Só neste aparelho</span></div></a>`).join('') + '<a href="#tab-nova"><i>+</i><div><h3>Nova tab</h3><span>Cole uma tab e toque junto</span></div></a>';
 }
 function tabPage(id) {
   const neu = id === 'nova', t = neu ? { id: Date.now().toString(36), t: '', txt: '', bpm: 80 } : S.tabs.find(t => t.id === id); if (!t) return false;
